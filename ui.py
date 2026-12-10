@@ -82,6 +82,22 @@ BASE = """
   border: 1px solid var(--line) !important; border-radius: 18px !important; box-shadow: var(--shadow);
   padding: 1.1rem 1.3rem !important; }
 
+/* Shine border on the input card (ported from Magic UI's ShineBorder): a radial gradient,
+   masked to a thin ring, whose background slowly drifts. */
+.st-key-control_card { position: relative; }
+.st-key-control_card::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none; padding: 1.5px; z-index: 0;
+  background-image: radial-gradient(transparent, transparent, var(--grad-a), var(--grad-b), #FE8FB5,
+                    transparent, transparent);
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude; will-change: background-position;
+  animation: sg-shine 14s infinite linear; }
+@keyframes sg-shine { 0% { background-position: 0% 0%; } 50% { background-position: 100% 100%; }
+  to { background-position: 0% 0%; } }
+@media (prefers-reduced-motion: reduce) { .st-key-control_card::before { animation: none; } }
+
 /* Sample chips under the card */
 .sg-chips-label { text-align: right; padding-top: 0.45rem; }
 .stApp .sg-chips-label p { color: var(--muted) !important; font-size: 0.95rem !important; }
