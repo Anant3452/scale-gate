@@ -1,0 +1,394 @@
+{
+  "about": "Pre-researched evidence gathered in December 2026 from public sources. Re-check install bands and contacts live; roles and figures change. Contacts must be verified on LinkedIn before use.",
+  "accounts": [
+    {
+      "company": "PhonePe",
+      "segment": "Payments",
+      "app_name": "PhonePe",
+      "scale_evidence": [
+        {
+          "metric_name": "MAU",
+          "metric_kind": "mau",
+          "value": 301290000,
+          "date": "30 Sep 2025",
+          "period": "Six months to 30 Sep 2025 (IPO filing)",
+          "source_url": "https://www.ipoguru.in/ipo/phonepe-ipo",
+          "source_type": "filing",
+          "covers_whole_base": true,
+          "confidence": "High",
+          "note": "IPO filing (DRHP) figure as summarised by ipoguru.in."
+        },
+        {
+          "metric_name": "DAU",
+          "metric_kind": "dau",
+          "value": 156000000,
+          "date": "30 Sep 2025",
+          "period": "Six months to 30 Sep 2025 (IPO filing)",
+          "source_url": "https://www.ipoguru.in/ipo/phonepe-ipo",
+          "source_type": "filing",
+          "covers_whole_base": true,
+          "confidence": "High",
+          "note": "Same filing and period as the MAU figure above."
+        },
+        {
+          "metric_name": "MAU",
+          "metric_kind": "mau",
+          "value": 237750000,
+          "date": "22 Jan 2026 (report date)",
+          "period": "Updated IPO filing",
+          "source_url": "https://www.business-standard.com/companies/news/phonepe-files-updated-drhp-with-sebi-to-raise-funds-via-ofs-route-126012200567_1.html",
+          "source_type": "news",
+          "covers_whole_base": true,
+          "confidence": "Medium",
+          "note": "Business Standard reporting the updated filing. Conflicts with the 301.29M figure; both are shown, neither is picked silently."
+        }
+      ],
+      "contacts": [
+        {
+          "name": "Rahul Chari",
+          "title": "Co-founder, Chief Product & Technology Officer",
+          "source_url": "https://www.business-standard.com/companies/news/phonepe-appoints-srijon-biswas-as-cto-rahul-chari-takes-expanded-cpto-role-126070801125_1.html",
+          "date": "8 Jul 2026"
+        }
+      ],
+      "signals": [
+        {
+          "summary": "New CTO appointed; Rahul Chari takes expanded Chief Product & Technology Officer role",
+          "date": "Jul 2026",
+          "source_url": "https://www.business-standard.com/companies/news/phonepe-appoints-srijon-biswas-as-cto-rahul-chari-takes-expanded-cpto-role-126070801125_1.html"
+        }
+      ]
+    },
+    {
+      "company": "Paytm",
+      "segment": "Payments",
+      "app_name": "Paytm",
+      "scale_evidence": [
+        {
+          "metric_name": "Monthly transacting users",
+          "metric_kind": "monthly_transacting",
+          "value": 85000000,
+          "date": "Quarter to Sep 2026",
+          "period": "Quarter to Sep 2026",
+          "source_url": "https://www.tradingview.com/news/cnbctv:cd027f5b0094b:0/",
+          "source_type": "news",
+          "covers_whole_base": true,
+          "confidence": "High"
+        }
+      ],
+      "signals": [
+        {
+          "summary": "Launched Paytm Intelligence (Pi), agentic AI for banks and insurers",
+          "date": "Sep 2026",
+          "source_url": "https://www.convergence-now.com/fintech/paytm-launches-pi-to-bring-agentic-ai-to-banks-and-insurers/"
+        }
+      ]
+    },
+    {
+      "company": "State Bank of India",
+      "segment": "Bank",
+      "app_name": "YONO SBI",
+      "scale_evidence": [
+        {
+          "metric_name": "MAU (App Annie)",
+          "metric_kind": "mau",
+          "value": 54000000,
+          "date": "Feb 2022",
+          "period": "Feb 2022",
+          "source_url": "https://www.business-standard.com/amp/article/finance/sbi-yono-leads-neobanking-club-with-54-million-monthly-active-users-122020800008_1.html",
+          "source_type": "news",
+          "covers_whole_base": true,
+          "confidence": "Medium",
+          "note": "App Annie estimate reported by Business Standard. Over 4 years old: re-check."
+        }
+      ],
+      "contacts": [
+        {
+          "name": "Dipak Kumar De",
+          "title": "Deputy Managing Director (Digital Banking)",
+          "source_url": "https://sbi.bank.in/web/careers/our-leaders",
+          "date": "Dec 2026 (leaders page)"
+        }
+      ],
+      "signals": [
+        {
+          "summary": "New digital leadership: previous Deputy MD & Head of Digital Banking relieved as contract concluded",
+          "date": "2 Mar 2026",
+          "source_url": "https://www.psuconnect.in/bank-news/sbis-deputy-md-head-of-digital-banking-nitin-chugh-relieved-as-contract-concludes"
+        },
+        {
+          "summary": "YONO 2.0 launched (mobile + internet banking in one app), target of 20 crore users in two years",
+          "date": "15 Dec 2025",
+          "source_url": "https://www.theweek.in/wire-updates/business/2025/12/14/dcm18-biz-sbi-yono.html"
+        }
+      ]
+    },
+    {
+      "company": "HDFC Bank",
+      "segment": "Bank",
+      "app_name": "WhatsApp banking / PayZapp",
+      "scale_evidence": [
+        {
+          "metric_name": "30-day active users (WhatsApp chat banking)",
+          "metric_kind": "active_users",
+          "value": 10000000,
+          "value_qualifier": ">",
+          "date": "31 Mar 2026",
+          "period": "FY2025-26",
+          "source_url": "https://www.sector360.in/hdfc-bank-whatsapp-chat-banking-crosses-1-crore-unique-monthly-active-users-milestone/",
+          "source_type": "press",
+          "covers_whole_base": false,
+          "confidence": "High",
+          "note": "One channel only (WhatsApp)."
+        },
+        {
+          "metric_name": "MAU (PayZapp)",
+          "metric_kind": "mau",
+          "value": 5200000,
+          "value_qualifier": ">",
+          "date": "31 Mar 2026",
+          "period": "FY2025-26",
+          "source_url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/annual-reports/2025-26/reports/HDFC_Bank_IR26.pdf",
+          "source_type": "filing",
+          "covers_whole_base": false,
+          "confidence": "High",
+          "note": "One app only (PayZapp), from the 2025-26 annual report."
+        }
+      ],
+      "contacts": [
+        {
+          "name": "Rajanish Parmanand Prabhu",
+          "title": "Head – Payments and Digital Banking Channels",
+          "source_url": "https://www.sector360.in/hdfc-bank-whatsapp-chat-banking-crosses-1-crore-unique-monthly-active-users-milestone/",
+          "date": "13 May 2026"
+        }
+      ],
+      "signals": [
+        {
+          "summary": "WhatsApp banking passed 1 crore monthly active users using AI bots plus human agents",
+          "date": "May 2026",
+          "source_url": "https://www.sector360.in/hdfc-bank-whatsapp-chat-banking-crosses-1-crore-unique-monthly-active-users-milestone/"
+        },
+        {
+          "summary": "Mobile app and NetBanking rewrite described in the 2025-26 annual report",
+          "date": "FY2025-26",
+          "source_url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/annual-reports/2025-26/reports/HDFC_Bank_IR26.pdf"
+        }
+      ]
+    },
+    {
+      "company": "ICICI Bank",
+      "segment": "Bank",
+      "app_name": "iMobile",
+      "scale_evidence": [
+        {
+          "metric_name": "Active non-ICICI customers on iMobile Pay (subset)",
+          "metric_kind": "active_users",
+          "value": 10000000,
+          "value_qualifier": ">",
+          "date": "FY2025",
+          "period": "FY2025",
+          "source_url": "https://images.assettype.com/bloombergquint/2025-09-03/vy8ohnb1/Motilal_Oswal_ICICI_Bank_Company_Update.pdf",
+          "source_type": "news",
+          "covers_whole_base": false,
+          "confidence": "Medium",
+          "note": "A subset of users (non-ICICI customers only), from a broker research note."
+        }
+      ],
+      "contacts": [],
+      "signals": [
+        {
+          "summary": "Leadership transition: previous Head of Digital Channels & Partnerships left the role",
+          "date": "5 Oct 2026",
+          "source_url": "https://www.tipranks.com/news/company-announcements/icici-bank-announces-leadership-transition-at-icici-life-insurance"
+        }
+      ],
+      "notes": "No current public named contact. Previous Head of Digital Channels & Partnerships left on 5 Oct 2026."
+    },
+    {
+      "company": "Bajaj Finance",
+      "segment": "NBFC/lender",
+      "app_name": "Bajaj Finserv",
+      "scale_evidence": [
+        {
+          "metric_name": "Cumulative app net installs",
+          "metric_kind": "installs",
+          "value": 94000000,
+          "date": "30 Sep 2026",
+          "period": "Q2 FY27",
+          "source_url": "https://2slides.com/gallery/bajaj-finance-q2-fy27-investor-presentation",
+          "source_type": "filing",
+          "covers_whole_base": true,
+          "confidence": "Medium",
+          "note": "Installs, not active users."
+        }
+      ],
+      "signals": [
+        {
+          "summary": "'FinAI' programme: voice bots drive about 17–18% of consumer personal-loan originations",
+          "date": "Aug 2026",
+          "source_url": "https://www.medianama.com/2026/08/223-bajaj-finances-71-customer-service-2500-crores-disbursements/"
+        }
+      ]
+    },
+    {
+      "company": "Groww",
+      "segment": "Broker/wealth",
+      "app_name": "Groww",
+      "scale_evidence": [
+        {
+          "metric_name": "Active users (transacted in last 3 months)",
+          "metric_kind": "active_users",
+          "value": 16700000,
+          "date": "31 Mar 2026",
+          "period": "Q4 FY26",
+          "source_url": "https://resources.groww.in/web-assets/media-library/2026/4/Q4%20FY26%20Shareholders'%20Letter.pdf",
+          "source_type": "filing",
+          "covers_whole_base": true,
+          "confidence": "High"
+        },
+        {
+          "metric_name": "DAU",
+          "metric_kind": "dau",
+          "value": 7140000,
+          "date": "30 Sep 2025",
+          "period": "Q2 FY26",
+          "source_url": "https://www.indmoney.com/blog/stocks/groww-q2-result-explained",
+          "source_type": "news",
+          "covers_whole_base": true,
+          "confidence": "Medium"
+        },
+        {
+          "metric_name": "Active users (transacted in last 3 months)",
+          "metric_kind": "active_users",
+          "value": 14840000,
+          "date": "30 Sep 2025",
+          "period": "Q2 FY26",
+          "source_url": "https://www.indmoney.com/blog/stocks/groww-q2-result-explained",
+          "source_type": "news",
+          "covers_whole_base": true,
+          "confidence": "Medium",
+          "note": "Earlier quarter; shown for the DAU comparison."
+        }
+      ],
+      "contacts": [
+        {
+          "name": "Harsh Jain",
+          "title": "Co-founder & COO",
+          "source_url": "https://groww.in/blog/about-groww-founders-journey-investors-and-more",
+          "date": "Dec 2026 (page checked)"
+        }
+      ],
+      "signals": [
+        {
+          "summary": "Launched GR-1 AI assistant in 20+ languages",
+          "date": "Oct–Nov 2026",
+          "source_url": "https://bfsi.eletsonline.com/groww-ai-assistant-gr1/"
+        }
+      ],
+      "incumbent_vendor": "Ringg AI",
+      "incumbent_source": "https://www.ringg.ai/case-studies/groww"
+    },
+    {
+      "company": "Angel One",
+      "segment": "Broker/wealth",
+      "app_name": "Angel One",
+      "scale_evidence": [
+        {
+          "metric_name": "NSE active clients (traded in past 12 months)",
+          "metric_kind": "active_clients",
+          "value": 6998000,
+          "date": "End Oct 2026",
+          "period": "Oct 2026",
+          "source_url": "https://www.businesstoday.in/markets/stocks/story/angel-one-logs-highest-order-volume-in-25-months-as-commodity-turnover-hits-record-high-in-november-571523-2026-12-07",
+          "source_type": "exchange",
+          "covers_whole_base": true,
+          "confidence": "Medium",
+          "note": "Exchange data reported by Business Today. Active clients, not app MAU."
+        }
+      ],
+      "contacts": [
+        {
+          "name": "Ajit Narayanan",
+          "title": "Chief Technology Officer (from June 2026)",
+          "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c7da3be9-1499-4905-9921-69ac21adfd8a.pdf",
+          "date": "Jun 2026"
+        }
+      ],
+      "signals": [
+        {
+          "summary": "New CTO hired to bring AI-led intelligence into critical systems",
+          "date": "Jun 2026",
+          "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c7da3be9-1499-4905-9921-69ac21adfd8a.pdf"
+        }
+      ]
+    },
+    {
+      "company": "AU Small Finance Bank",
+      "segment": "SFB",
+      "app_name": "AU 0101",
+      "scale_evidence": [
+        {
+          "metric_name": "MAU",
+          "metric_kind": "mau",
+          "value": 1940000,
+          "date": "Oct 2026",
+          "period": "Q2 FY27",
+          "source_url": "https://za.investing.com/news/stock-market-news/au-small-finance-bank-q2fy27-slides-53-profit-surge-ai-gains-93CH-4523854",
+          "source_type": "filing",
+          "covers_whole_base": true,
+          "confidence": "High",
+          "note": "From the Q2 FY27 investor slides."
+        }
+      ]
+    },
+    {
+      "company": "Star Health Insurance",
+      "segment": "Insurer",
+      "app_name": "Star Health",
+      "scale_evidence": [
+        {
+          "metric_name": "MAU",
+          "metric_kind": "mau",
+          "value": 1700000,
+          "value_qualifier": "~",
+          "date": "Oct 2026",
+          "period": "Oct 2026",
+          "source_url": "https://www.multibagg.ai/market-pulse/articles/star-health-insurance-claims-app-ppt-cmxeaexen000432s01fh5vopt",
+          "source_type": "filing",
+          "covers_whole_base": true,
+          "confidence": "High",
+          "note": "Strong ICP fit, but below the bar."
+        }
+      ]
+    },
+    {
+      "company": "Ujjivan Small Finance Bank",
+      "segment": "SFB",
+      "app_name": "Ujjivan mobile banking",
+      "scale_evidence": [
+        {
+          "metric_name": "Average MAU",
+          "metric_kind": "mau",
+          "value": 280000,
+          "date": "FY2025",
+          "period": "FY2025",
+          "source_url": "https://www.ujjivansfb.bank.in/static/annual-reports/2024-25/digital-future.html",
+          "source_type": "filing",
+          "covers_whole_base": true,
+          "confidence": "High"
+        }
+      ]
+    },
+    {
+      "company": "South Indian Bank",
+      "segment": "Bank",
+      "app_name": "SIB Mirror+",
+      "play_install_band": "5M+",
+      "play_band_date": "Dec 2026",
+      "play_band_source": "https://play.google.com/store/apps/details?id=com.SIBMobile&hl=en_US",
+      "scale_evidence": [],
+      "notes": "No MAU found. Only the Google Play install band."
+    }
+  ]
+}

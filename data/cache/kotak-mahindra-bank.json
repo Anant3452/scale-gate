@@ -1,0 +1,136 @@
+{
+  "company": "Kotak Mahindra Bank",
+  "researched_at": "2026-12-10T15:03",
+  "model": "claude-sonnet-5-5",
+  "searched_urls": [
+    "bankingfinance.in/kotak-mahindra-bank-prioritizes-ai-investments-to-achieve-tangible-business-outcomes.html",
+    "business-standard.com/companies/people/kotak-mahindra-bank-announces-major-rejig-in-its-leadership-team-124021900963_1.html",
+    "ca.investing.com/news/stock-market-news/earnings-call-transcript-kotak-mahindra-bank-posts-strong-q2-2026-profit-growth-93ch-4901268",
+    "cio.com/article/481782/cdo-deepak-sharma-on-banking-it-success.html",
+    "cio.inc/digital-transformation-journey-kotak-mahindra-bank-a-22664",
+    "coralogix.com/blog/how-kotak811-revolutionized-digital-banking-observability-with-coralogix",
+    "crunchbase.com/organization/kotak-mahindra-bank",
+    "crunchbase.com/organization/kotak-mahindra-bank/profiles_and_contacts",
+    "crunchbase.com/organization/kotak-mahindra-bank/tech_details",
+    "crunchbase.com/person/deepak-sharma-8",
+    "dess.digital/kotak-mahindra-bank-appoints-manish-agarwal-as-president-head-of-811-digital-banking",
+    "en.wikipedia.org/wiki/ashok_vaswani",
+    "en.wikipedia.org/wiki/kotak_life_insurance",
+    "en.wikipedia.org/wiki/shyam_srinivasan",
+    "en.wikipedia.org/wiki/uday_kotak",
+    "finance.yahoo.com/markets/stocks/articles/kotak-mahindra-bank-ltd-bom-010309490.html",
+    "futuresenseindia.com/results/kotak-mahindra-bank-investor-presentation-august-2026",
+    "icicidirect.com/research/equity/rapid-results/kotak-mahindra-bank-ltd",
+    "icicidirect.com/research/equity/trending-news/kotak-mahindra-bank-appoints-manish-agarwal-as-president-business-head-811",
+    "indietower.com/apps/android/com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge",
+    "investing.com/news/company-news/kotak-q2-fy27-slides-profit-jumps-26-as-asset-quality-improves-93ch-4970820",
+    "kotak.bank.in/content/dam/kotak/about-us/media-press-releases/2024/jaideep-hansraj-appointed-as-group-president-one-kotak.pdf",
+    "kotak.bank.in/content/dam/kotak/investor-relation/financial-result/annual-reports/fy-2026/kotak-mahindra-bank/kotak_mahindra_bank_md_a_fy-2025-26.pdf",
+    "kotak.bank.in/content/dam/kotak/investor-relation/financial-result/quarterlyreport/fy-2027/q2/investor-presentation/q2fy27-investor-presentation.pdf",
+    "kotak.bank.in/content/dam/kotak/investor-relation/financial-result/quarterlyreport/fy-2027/q2/press-table/q2fy27-press-table.pdf",
+    "kotak.bank.in/content/dam/kotak/investor-relation/financial-result/quarterlyreport/fy-2027/q2/transcript/q2fy27-transcript.pdf",
+    "kotak.bank.in/content/dam/kotak/investor-relation/governance/governance-sebi-tab/2026/jun-2026-results-presentation/investor-presentation-july-182026signed.pdf",
+    "kotak.bank.in/en/about-us/bank-leadership.html",
+    "kotak.bank.in/en/about-us/media.html",
+    "kotak.bank.in/en/digital-banking/ways-to-bank/mobile-banking.html",
+    "kotak.bank.in/en/digital-banking/ways-to-bank/mobile-banking/registered-mobile.html",
+    "kotak.bank.in/en/help-center/digital-banking/mobile-app-related-or-technical-issues/getting-started/bank-registered-sim-present-in-mobile/q2.html",
+    "kotak.bank.in/en/help-center/digital-banking/mobile-app-related-or-technical-issues/getting-started/how-do-i-start-using-mobile-banking-.html",
+    "kotak.bank.in/en/help-center/digital-banking/mobile-app-related-or-technical-issues/getting-started/q1.html",
+    "mailcontent.icicidirect.com/mailcontent/idirect_kotakbank_q2fy27.pdf",
+    "marketscreener.com/quote/stock/kotak-mahindra-bank-limit-46728631/news/kotak-mahindra-bank-limited-announces-management-appointments-47861277",
+    "motilaloswal.com/news/stocks/104259",
+    "multibagg.ai/market-pulse/articles/kotak-q2-fy27-d21fbdee-a373-4759-92c2-8647a7fad62e",
+    "mwm.ai/apps/kotak-bank-811-mobile-app/6447808696",
+    "nbuat.kotakuat.bank.in/en/help-center/digital-banking/mobile-app-related-or-technical-issues/getting-started/q1.html",
+    "newdelhi.ad-tech.com/profile/deepak-sharma",
+    "newsbytesapp.com/news/business/ai-drives-faster-service-and-higher-capacity-at-indian-banks/tldr",
+    "nsearchives.nseindia.com/corporate/kotak_17082026062647_investorpresentation.pdf",
+    "play.google.com/store/apps/details?id=com.snapwork.kotak&hl=en_in",
+    "play.google.com/store/apps/developer?id=kotak+mahindra+bank+ltd.&hl=en",
+    "thestrategystory.com/blog/kotak-mahindra-bank-business-model-in-2026-how-kotak-makes-money",
+    "thestrategystory.com/blog/kotak-mahindra-bank-business-strategy-in-2026",
+    "thestrategystory.com/blog/kotak-mahindra-bank-pestel-analysis-in-2026",
+    "welcome.ai/content/kotak-mahindra-bank-prioritizes-tangible-ai-outcomes-for-growth",
+    "wishfin.com/banking/kotak-mahindra-bank-mobile-banking-9541",
+    "x.com/analyticsindiam/status/2014266471216791910",
+    "youtube.com/watch?v=3kicj6ri0h8",
+    "zesterapublications.com/journals/index.php/ijlah/article/download/402/372"
+  ],
+  "data": {
+    "company": "Kotak Mahindra Bank",
+    "segment": "Bank",
+    "app_name": "Kotak Mobile Banking / Kotak811",
+    "scale_evidence": [
+      {
+        "metric_name": "Bank Customers",
+        "metric_kind": "other",
+        "value": 50000000,
+        "unit": "users",
+        "date": "2026-07-18",
+        "period": "Q1 FY27 investor presentation",
+        "source_url": "https://www.kotak.bank.in/content/dam/Kotak/investor-relation/governance/governance-sebi-tab/2026/jun-2026-results-presentation/investor-presentation-july-182026signed.pdf",
+        "source_type": "filing",
+        "covers_whole_base": true,
+        "quote": "50 mn Bank Customers"
+      },
+      {
+        "metric_name": "UPI remitter transactions routed through Kotak apps (share of its customers' UPI remitter transactions)",
+        "metric_kind": "other",
+        "value": null,
+        "unit": "users",
+        "date": "2026-11",
+        "period": "Q2 FY27",
+        "source_url": "https://www.investing.com/news/company-news/kotak-q2-fy27-slides-profit-jumps-26-as-asset-quality-improves-93CH-4970820",
+        "source_type": "news",
+        "covers_whole_base": false,
+        "quote": "13.3% of its customers' UPI remitter transactions routed through Kotak apps"
+      }
+    ],
+    "play_install_band": "",
+    "play_band_source_url": "",
+    "contacts": [
+      {
+        "name": "Deepak Sharma",
+        "title": "President and Chief Digital Officer",
+        "source_url": "https://www.cio.inc/digital-transformation-journey-kotak-mahindra-bank-a-22664",
+        "date": "2023-07-27"
+      },
+      {
+        "name": "Manish Agarwal",
+        "title": "President & Business Head – 811",
+        "source_url": "https://www.icicidirect.com/research/equity/trending-news/kotak-mahindra-bank-appoints-manish-agarwal-as-president-business-head-811",
+        "date": "2025-09-27"
+      },
+      {
+        "name": "Bhavnish Lathia",
+        "title": "Chief Technology Officer",
+        "source_url": "https://x.com/Analyticsindiam/status/2014266471216791910",
+        "date": "2026-01"
+      }
+    ],
+    "signals": [
+      {
+        "summary": "The FY2025-26 annual report describes an in-house 'Kotak AI platform', a generative AI platform. It serves as the backbone for the bank's digital and customer journeys.",
+        "date": "2026",
+        "source_url": "https://www.kotak.bank.in/content/dam/Kotak/investor-relation/Financial-Result/Annual-Reports/FY-2026/kotak-mahindra-bank/Kotak_Mahindra_Bank_MD_A_FY-2025-26.pdf"
+      },
+      {
+        "summary": "The CTO said at the AWS AI Conclave 2026 that the bank built its own internal AI platform to power agentic systems. This suggests the bank builds AI in-house.",
+        "date": "2026-01",
+        "source_url": "https://x.com/Analyticsindiam/status/2014266471216791910"
+      },
+      {
+        "summary": "The Q2 FY27 deck lists technology, digital and AI as the third strategic pillar. It also reports digital service DIY journeys growing and a 5x YoY rise in acquiring.",
+        "date": "2026-11",
+        "source_url": "https://www.investing.com/news/company-news/kotak-q2-fy27-slides-profit-jumps-26-as-asset-quality-improves-93CH-4970820"
+      },
+      {
+        "summary": "Manish Agarwal was appointed President & Business Head – 811, with a remit covering customer acquisition, service and process functions, and digital product penetration.",
+        "date": "2025-09-27",
+        "source_url": "https://www.icicidirect.com/research/equity/trending-news/kotak-mahindra-bank-appoints-manish-agarwal-as-president-business-head-811"
+      }
+    ],
+    "notes": "No MAU or DAU figure was found in the sources I could open. The 50 mn figure is total bank customers, not active users, and I did not relabel it. I could not confirm the Play install band for the main Kotak app. The only Play pages I retrieved were the developer page and the corporate 'Kotak fyn: Business Banking' app (com.snapwork.kotak), which shows '1L+' (100,000+) downloads. That is not the retail app, so I left the install band empty. A Motilal Oswal item mentions Kotak811 reaching 16 million downloads in H1 2025. I did not use it as a scale entry because it is a download count of uncertain base. Deepak Sharma's title comes from a July 2023 source, so his current role needs verifying. Search limits stopped me from running further checks."
+  }
+}

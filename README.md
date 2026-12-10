@@ -1,0 +1,176 @@
+# Scale Gate
+
+**RevRag Quest 05: BFSI Scale Qualifier Agent**
+
+RevRag puts AI relationship-manager agents inside the apps of Indian banks, lenders, insurers and
+fintechs. Scale Gate decides which of those companies are big enough to be worth chasing.
+
+It takes RevRag's ICP and a minimum scale bar (default **5M monthly active users, or a
+company-reported equivalent**). It checks each company against the bar using the best public proxy
+for active users, and rejects the ones that fail, with a reason. Only for the ones that pass does it
+find a real contact, add a buying signal, score the account out of 100 and draft a first-touch
+message. The output is one CRM-ready table (CSV or XLSX).
+
+> A scale estimate is a **filter to focus effort, not an audited figure**. No message is ever sent.
+
+---
+
+## 1. Setup (about 5 minutes)
+
+You need **Python 3.11 or newer**. Check with `python3 --version`.
+
+```bash
+cd scale-gate
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+**API key (optional).** Seed mode works fully offline with no key. You only need a key for Live
+mode (researching new companies) and the "Polish wording" button.
+
+```bash
+cp .env.example .env               # then open .env and paste your key after ANTHROPIC_API_KEY=
+```
+
+Never commit `.env`; it is already in `.gitignore`. Never paste the key into chats or slides.
+
+## 2. Run it
+
+```bash
+streamlit run app.py               # opens http://localhost:8501
+pytest                             # 39 tests, all offline
+```
+
+---
+
+## 3. How it works
+
+```
+Company list ─► 1. Scale evidence ─► 2. PASS / FAIL ─► 3. Routing ─► 4. Contact + signal ─► 5. Score ─► 6. Draft ─► CRM export
+                (best public proxy)   (+ reason)       (customer?     (sourced only)        (100 pts)   (New logo only,
+                                                        competitor?)                                    never sent)
+```
+
+### Scale evidence: best proxy first
+
+| Rank | Proxy | Confidence |
+|---|---|---|
+| 1 | Company filing / investor deck / annual report | High if under 12 months old and covers the whole user base, else Medium |
+| 2 | Company press release | High (for that channel) |
+| 3 | Exchange or regulator data (e.g. NSE active clients) | Medium |
+| 4 | Credible news citing 1–3 | Medium |
+| 5 | Google Play install band | **Ceiling only**, never an estimate |
+| 6 | Modelled estimates (AppGoblin, Sensor Tower…) | Low |
+| 7 | Review counts | Low |
+
+### Pass / fail rules (in this order)
+
+1. Any High or Medium active-user figure at or above the bar → **PASS**
+2. Install ceiling below the bar → **FAIL** (MAU can never exceed lifetime installs)
+3. Best figure below the bar → **FAIL: too small**
+4. Only installs known → floor = installs × 10% (*our heuristic, Low confidence*); pass only if the floor reaches the bar
+5. Nothing found → **NO DATA**. Never passed on paper fit alone.
+
+Conflicting figures are shown side by side. DAU/MAU is only computed when both come from the same
+source and period.
+
+### Honesty rules built into the code
+
+- **No invented numbers, companies, contacts or titles.** Anything without a source link is dropped
+  before it reaches the screen, and so is any number without a date.
+- **Metric names are never relabelled.** "Monthly transacting users", "NSE active clients" and
+  "installs" are shown as the source wrote them, never as "MAU". A test checks this.
+- **No contact found → "No public contact found"**, plus how to find one (warm referral, leadership
+  page, LinkedIn titles).
+- **Inferred priorities always say "Likely, based on role and public activity"**.
+- **Drafts are never sent.** There is no send button and no email/LinkedIn integration. Every draft
+  starts as "Pending human review".
+
+### Routing (edit the lists in `config.py`)
+
+- **Expansion:** existing RevRag customers (PhonePe, Bajaj Finance, Motilal Oswal, IIFL…). No cold draft.
+- **Partner/Competitor:** sells competing AI agents (Paytm, since Paytm Intelligence, Sept 2026).
+- **Incumbent vendor −10 points:** Groww (uses Ringg AI).
+- **New logo:** everyone else. Gets a draft.
+
+### Fit score (100 points, passes only)
+
+| Factor | Points |
+|---|---|
+| Scale | ≥50M 30 · 20–50M 24 · 10–20M 18 · 5–10M 12 · below 5M 6 (only if you lower the bar) |
+| Scale confidence | High 10 · Medium 6 · Low 2 |
+| DAU/MAU | ≥40% 10 · 20–40% 6 · <20% 3 · unknown 0 |
+| Buying signal | AI/CX/collections or new digital leader: ≤6 months 25 · 6–12 months 15 · older or generic 5 · none 0 |
+| ICP fit | Lender/insurer 15 · bank 12 · broker/wealth 10 · payments 6 |
+| Contact | Leader in a relevant role 10 · CEO/CTO only 5 · none 0 |
+| Adjustment | Incumbent voice-AI vendor −10 |
+
+A departure alone ("Head of Digital left") counts as a generic signal, not a new leader.
+
+### Live mode
+
+Type company names in the sidebar and switch Mode to **Live**. Claude (`claude-sonnet-5-5`) with web
+search researches each one and returns JSON. Python then re-checks everything. It drops items
+without a source, **any source URL the search did not actually return**, and numbers without dates.
+It decides confidence itself and never lets a metric become "MAU" unless the source says so.
+
+Results are saved in `data/cache/`, and cached companies load **without a key**, so commit the
+cache before demo day. `data/cache/kotak-mahindra-bank.json` is a real search from 10 Dec 2026.
+Each new search costs API credit (up to 8 web lookups per company).
+
+---
+
+## 4. Three-minute demo script
+
+**Before you start:** run the app, press **Run** on the Setup tab, and leave the bar at 5,000,000.
+Have the Scale Gate tab ready.
+
+| Time | Show | Say |
+|---|---|---|
+| 0:00 | Title and the blue info box | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
+| 0:20 | **Scale Gate tab**: 8 PASS, 3 FAIL, 1 NO DATA | "Every figure has its source link, date and confidence. Notice the metric names: Paytm reports *monthly transacting users*, Angel One reports *NSE active clients*. We never relabel them as MAU." |
+| 0:40 | **Clean pass:** PhonePe row; then the yellow conflict box | "PhonePe passes easily, 301M MAU from its IPO filing. A newer report says 237.75M, so we show both side by side instead of quietly picking one." |
+| 0:55 | **Marginal pass:** Angel One | "Angel One just clears the bar: 6.998M NSE active clients, Medium confidence because it's exchange data, not an app MAU." |
+| 1:05 | **Fail:** Rejected list, AU SFB / Star Health | "AU Small Finance Bank has 1.94M MAU and Star Health about 1.7M: great ICP fit, but too small. Every rejection has a reason and a source." |
+| 1:20 | **No data:** South Indian Bank | "South Indian Bank only shows a Play Store band of 5M+. Installs aren't users. Even our 10% floor gives 0.5M, so it's rejected as *no public data*. We never pass on paper fit." |
+| 1:35 | **Bar flip:** sidebar, change the bar to 1,000,000 → back to the table | "If RevRag lowers the bar to 1M, AU SFB and Star Health flip to PASS instantly. The bar is a business decision, not hard-coded." Then set it back to 5,000,000. |
+| 1:50 | **Qualified Shortlist tab**: route counts | "Passes are ranked by a 100-point score, not by size. Paytm is bigger than SBI but ranks lower: it now sells competing AI agents, so it's routed **Partner/Competitor**. PhonePe and Bajaj are existing customers, so they're **Expansion**, with no cold email." |
+| 2:10 | **No contact:** ICICI Bank card | "ICICI passes on scale, but its digital head left in October. We don't invent a name: it says *No public contact found* and tells you how to find one. The draft is addressed to the role." |
+| 2:25 | SBI card → open **Score breakdown**, then the draft | "Each point has its evidence. The draft is under 90 words, opens with a dated fact (YONO 2.0), says *likely*, never claims a problem, and asks for one 20-minute call. The red banner: draft, not sent, human review required." |
+| 2:45 | **Export tab** → Download XLSX | "One CRM-ready table with sources, verdicts, scores, drafts and review status. Nothing is sent automatically. A human approves every message." |
+
+**Backup lines if asked:**
+- *"What if a company isn't in your list?"* → Live mode: show Kotak (loads from cache, no key needed). "It found 50M *bank customers* but no active-user figure, so it's honestly rejected."
+- *"Where do the numbers come from?"* → Scale Gate tab → "All evidence collected" expander.
+- *"Groww?"* → Passes with 16.7M active users, but gets −10 because it already uses Ringg AI for voice.
+
+---
+
+## 5. Project map
+
+```
+app.py                  Streamlit UI (4 tabs)
+config.py               Bar, ICP, routing lists, labels: edit here
+models.py               Data shapes + validation (drop unsourced items)
+data/seed_accounts.json Pre-researched evidence (Dec 2026), every figure with source + date
+data/cache/             Live research results
+pipeline/scale.py       Proxy ranking, confidence, ceiling/floor, PASS/FAIL
+pipeline/routing.py     Expansion / Partner-Competitor / New logo, incumbent penalty
+pipeline/contacts.py    Contact choice, "not found" advice, "likely" priorities
+pipeline/scoring.py     100-point rubric, signal recency
+pipeline/outreach.py    Template drafts, optional Claude polish with fact check
+pipeline/shortlist.py   Puts the pipeline together, ranks by score
+pipeline/research.py    Live mode: Claude + web search, validation, cache
+pipeline/export.py      CRM CSV / XLSX
+tests/test_pipeline.py  39 tests
+```
+
+## 6. Known limits (say these before a judge does)
+
+- Seed figures were gathered in December 2026 and some are old (SBI's 54M MAU is from Feb 2022).
+  **Re-check install bands and contacts live; roles and figures change.**
+- "Top-N in app-store category" bar type is in the sidebar but has no rank data yet; it falls back
+  to the MAU bar and says so.
+- Contacts need LinkedIn verification before use; live contacts with old sources are flagged.
+- The 10% install floor is our own heuristic, always labelled Low confidence.
