@@ -73,14 +73,6 @@ with theme_col:
               on_click=_toggle_dark, key="theme_btn", type="tertiary",
               help="Switch between light and dark mode")
 ui.theme_reveal()
-ui.dither()
-
-ui.hero(
-    "Find the apps big enough to", "matter.",
-    "Check Indian BFSI apps against a scale bar. Every pass gets a contact and a draft.",
-    "",
-    badge="",
-)
 
 def _add_company():
     """Search-bar submit: a seed company is re-selected; any other is researched (cache first)."""
@@ -110,57 +102,32 @@ def _add_company():
                                    f"{len(acc.scale_evidence)} sourced figure(s).")
 
 
-with st.container(key="control_card"):
-    st.text_input("Add a company", key="add_name", icon=":material/search:",
-                  placeholder="Add a company, then press Enter",
-                  label_visibility="collapsed", on_change=_add_company)
-    if st.session_state.get("add_msg"):
-        kind, text = st.session_state["add_msg"]
-        getattr(st, kind)(text)
-    bar_col, mode_col, filter_col = st.columns([3, 2, 3], vertical_alignment="bottom")
+with st.container(key="controls"):
+    search_col, bar_col, icp_col = st.columns([5, 2.2, 2], vertical_alignment="bottom")
+    with search_col:
+        st.text_input("Add a company", key="add_name", icon=":material/search:",
+                      placeholder="Add a company", on_change=_add_company)
     with bar_col:
-        bar = st.number_input(
-            "Scale bar · monthly active users", min_value=100_000, max_value=500_000_000,
-            step=500_000, format="%d", key="bar", on_change=_bar_typed,
-            help="Default 5,000,000 MAU, or a company-reported equivalent.",
-        )
-    with mode_col:
-        mode = st.segmented_control("Mode", ["Seed", "Live"], default="Seed", key="mode",
-                                    help="Seed: works offline with the sample list. Live: shows the research "
-                                         "log and lets you add several companies at once. "
-                                         "Companies added with the search bar count in both.") or "Seed"
-    with filter_col:
-        seg_n = len(st.session_state.get("segments", ICP_SEGMENTS))
+        bar = st.number_input("Scale bar (MAU)", min_value=100_000, max_value=500_000_000,
+                              step=500_000, format="%d", key="bar", on_change=_bar_typed,
+                              help="Default 5,000,000 MAU, or a company-reported equivalent.")
+    with icp_col:
         comp_n = (len(st.session_state.get("companies", seed_names))
                   + len(st.session_state.get("live_accounts", {})))
-        seg_txt = "" if seg_n == len(ICP_SEGMENTS) else f" · {seg_n} segments"
-        with st.popover(f"Filters · {comp_n} companies{seg_txt}", icon=":material/tune:",
-                        width="stretch"):
-            segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS,
-                                      key="segments")
-            companies = st.multiselect("Sample companies (pre-researched)", seed_names,
-                                       default=seed_names, key="companies")
+        with st.popover(f"ICP · {comp_n}", width="stretch"):
+            segments = st.multiselect("Segments", ICP_SEGMENTS, default=ICP_SEGMENTS, key="segments")
+            companies = st.multiselect("Sample companies", seed_names, default=seed_names,
+                                       key="companies")
             added = list(st.session_state.get("live_accounts", {}))
             if added:
-                keep = st.multiselect("Companies you added", added, default=added)
+                keep = st.multiselect("Added by you", added, default=added)
                 for gone in set(added) - set(keep):
                     st.session_state["live_accounts"].pop(gone, None)
                     st.session_state["live_logs"].pop(gone, None)
-            bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
-            top_n, rank_chart_id = 25, "topselling_free"
-            if bar_type != "MAU":
-                top_n = st.number_input("Top N (Google Play, Finance, India)", 1, 50, 25, key="top_n",
-                                        help="A chart has at most 50 apps. Rank shows download "
-                                             "momentum, not users.")
-                rank_chart_id = st.selectbox("Chart", list(serpapi.CHARTS),
-                                             format_func=serpapi.CHARTS.get, key="rank_chart")
-
-_, label_col, chips_col, _ = st.columns([2.2, 1.1, 2.6, 2.2], vertical_alignment="center")
-with label_col:
-    ui.chips_label("Try a bar:")
-with chips_col:
-    st.pills("Try a bar", list(BAR_PRESETS), key="bar_preset", on_change=_preset_chosen,
-             label_visibility="collapsed")
+    if st.session_state.get("add_msg"):
+        kind, text = st.session_state["add_msg"]
+        getattr(st, kind)(text)
+mode, bar_type, top_n, rank_chart_id = "Seed", "MAU", 25, "topselling_free"   # Top-N kept in code, not shown
 
 with st.container(key="results"):
     tab_gate, tab_short, tab_export = st.tabs(["Scale Gate", "Shortlist", "Export"])
@@ -168,38 +135,6 @@ with st.container(key="results"):
 # ---------------------------------------------------------------------------
 # Live research (runs before the gate, so new companies are checked straight away)
 # ---------------------------------------------------------------------------
-
-
-def live_research_panel():
-    new_names = st.text_area("Companies to research (one per line)", height=90,
-                             placeholder="e.g. Kotak Mahindra Bank", key="new_names")
-    names = list(dict.fromkeys(n.strip() for n in new_names.splitlines() if n.strip()))  # no duplicates
-    if not has_api_key() and not gemini.available():
-        st.warning("No Claude or Gemini key found, so only companies already in data/cache/ can "
-                   "be loaded. Add ANTHROPIC_API_KEY (or TAVILY_API_KEY + GEMINI_API_KEY) to .env "
-                   "and restart the app. Seed mode works without a key.")
-    if names:
-        refresh = st.checkbox("Search again (ignore cached results)")
-        if st.button(f"Research {len(names)} new compan{'y' if len(names) == 1 else 'ies'}",
-                     type="primary"):
-            for name in names:
-                with st.spinner(f"Researching {name}… (can take a minute or two)"):
-                    try:
-                        acc, dropped, origin = research_company(name, refresh=refresh)
-                        st.session_state["live_accounts"][name] = acc.model_dump()
-                        st.session_state["live_logs"][name] = (origin, dropped)
-                        st.session_state["live_errors"].pop(name, None)
-                    except ResearchError as e:
-                        st.session_state["live_errors"][name] = str(e)
-            st.rerun()  # re-run the gate with the new companies
-    for name, err in st.session_state["live_errors"].items():
-        st.error(f"{name}: {err}")
-    for name, (origin, dropped) in st.session_state["live_logs"].items():
-        acc = st.session_state["live_accounts"][name]
-        st.caption(f"{acc['company']} · {origin} · {len(acc['scale_evidence'])} figure(s)")
-        apps = acc.get("app_intel", [])
-        if apps:
-            ui.rows([(a["store"], "", app_line(a), a["url"]) for a in apps])
 
 
 def app_line(a):
@@ -253,7 +188,7 @@ def short_reason(r, bar_):
     if r.reason_code in ("rank_pass", "rank_below", "not_in_chart", "no_rank"):
         return r.reason
     value, metric = charts.plotted_figure(r)
-    label = SHORT_LABEL.get(r.reason_code, r.status)
+    label = SHORT_LABEL.get(r.reason_code, "Passes" if r.status == "PASS" else r.status)
     if value is None:
         return label
     from_basis = r.basis is not None and value == r.basis.value
@@ -261,7 +196,8 @@ def short_reason(r, bar_):
     if not from_basis:
         metric = "estimated from installs"
     metric = metric if len(metric) <= 34 else metric[:32].rstrip() + "…"
-    return f"{label}: {fmt_users(value, qual)} {metric} vs {fmt_users(bar_)} bar"
+    lead = "" if r.status == "PASS" else f"{label}: "
+    return f"{lead}{fmt_users(value, qual)} {metric} vs {fmt_users(bar_)} bar"
 
 
 def gate_row(r):
@@ -322,47 +258,18 @@ def evidence_rows(results_):
 # Tab: Scale Gate
 # ---------------------------------------------------------------------------
 with tab_gate:
-    if mode.startswith("Live"):
-        with st.expander("Add several at once"):
-            live_research_panel()
-    if rank_mode and rank_problem:
-        st.warning(rank_problem)
     if not results:
-        st.info("No company selected. Open **Filters** above.")
+        st.info("No company selected. Open **ICP** above.")
     else:
-        dark = st.session_state.get("dark", False)
         counts = {v: sum(r.status == v for r in results) for v in charts.VERDICTS}
-        ui.verdict_line(counts, f"top {int(top_n)}" if rank_mode else fmt_users(bar))
-
-        if rank_mode:
-            chart = charts.rank_chart(results, int(top_n), dark)
-            if chart is not None:
-                st.altair_chart(chart, theme=None, width="stretch")
-            unranked = [r.company for r in results if r.rank is None]
-            if unranked:
-                st.caption("Not in the chart: " + ", ".join(unranked))
-            st.caption("Rank is download momentum, not users.")
-        else:
-            chart = charts.scale_chart(results, bar, dark)
-            if chart is not None:
-                st.altair_chart(chart, theme=None, width="stretch")
-            unplotted = [r.company for r in results if charts.plotted_figure(r)[0] is None]
-            if unplotted:
-                st.caption("Not on the chart (no public figure at all): " + ", ".join(unplotted))
-
-        fails = [r for r in results if r.status != "PASS"]
-        if fails:
-            ui.heading(f"Why {len(fails)} {'was' if len(fails) == 1 else 'were'}", "rejected")
-            rej = [(r.company, ui.tag(r.status), short_reason(r, bar),
-                    (r.rank_source or (r.basis.source_url if r.basis else r.play_band_source)) or None, r.reason)
-                   for r in fails]
-            ui.rows(rej[:4])
-            if len(rej) > 4:
-                with st.expander(f"Show {len(rej) - 4} more"):
-                    ui.rows(rej[4:])
+        ui.verdict_line(counts, fmt_users(bar))
+        order = {"PASS": 0, "FAIL": 1, "NO DATA": 2}
+        ui.rows([(r.company, ui.tag(r.status), short_reason(r, bar),
+                  (r.basis.source_url if r.basis else r.play_band_source) or None, r.reason)
+                 for r in sorted(results, key=lambda r: order[r.status])])
 
         conflicted = [(r.company, c) for r in results for c in r.conflicts]
-        with st.expander("Show all details (table, every figure collected, conflicting sources)"):
+        with st.expander("Evidence"):
             if conflicted:
                 st.markdown("**Sources disagree.** Both figures are kept; check dates and periods.")
                 ui.rows([(co, ui.tag("CHECK"), c, None) for co, c in conflicted])
@@ -453,9 +360,7 @@ with tab_short:
     if not shortlist:
         st.info("No company passes at this bar.")
     else:
-        st.altair_chart(charts.score_chart(shortlist, ROUTE_LABEL, st.session_state.get("dark", False)),
-                        theme=None, width="stretch")
-        st.caption("Ranked by fit score, not by scale alone. Verify contacts on LinkedIn before use.")
+        st.caption("Ranked by fit score. Verify contacts on LinkedIn before use.")
 
         for rank, q in enumerate(shortlist, start=1):
             r, rt, cv = q.result, q.routing, q.contact

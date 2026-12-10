@@ -118,7 +118,7 @@ BASE = """
 .st-key-bar_preset [data-testid="stButtonGroup"] [role="radio"][aria-checked="true"]
   { border-color: var(--accent) !important; color: var(--accent) !important; }
 .st-key-bar_preset [data-testid="stButtonGroup"] [role="radio"] p { color: inherit !important; }
-.st-key-results { margin-top: 2.5rem; }
+.st-key-results { margin-top: 0.75rem; }
 
 /* Section headings: small, quiet */
 .stApp h3 { font-size: 1.05rem !important; font-weight: 600; letter-spacing: -0.01em;
@@ -152,6 +152,9 @@ BASE = """
 
 /* Inputs */
 .stApp input, .stApp textarea { background: var(--input) !important; color: var(--text) !important; }
+[data-testid="stTextInputRootElement"] { background: var(--input) !important; border-color: var(--line) !important; }
+[data-testid="stTextInputRootElement"] [data-testid="stIconMaterial"] { color: var(--muted) !important; }
+.stApp input::placeholder { color: var(--faint) !important; opacity: 1; }
 [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"],
 [data-baseweb="select"] > div { background: var(--input) !important; border-color: var(--line) !important;
   border-radius: 9px !important; }
