@@ -37,10 +37,6 @@ BASE = """
 .sg-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--text); color: var(--bg);
   display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem; }
 .stApp .sg-brand-name { font-weight: 600 !important; font-size: 1.05rem !important; margin: 0; }
-.sg-navlinks { display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem; }
-.stApp .sg-navlinks a { color: var(--muted) !important; text-decoration: none; font-size: 0.95rem;
-  display: inline-flex; align-items: center; gap: 0.35rem; }
-.stApp .sg-navlinks a:hover { color: var(--text) !important; }
 
 /* Hero */
 .sg-hero { text-align: center; padding: 5.5rem 0 2rem 0; }
@@ -187,19 +183,6 @@ def inject_css(dark=False):
 def nav_brand():
     st.markdown('<div class="sg-brand"><div class="sg-mark">S</div>'
                 '<p class="sg-brand-name">Scale Gate</p></div>', unsafe_allow_html=True)
-
-
-GITHUB_ICON = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 '
-               '4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 '
-               '1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 '
-               '5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 '
-               '2-5-2-7-2"/></svg>')
-
-
-def nav_links(github_url):
-    st.markdown(f'<div class="sg-navlinks"><a href="{github_url}" target="_blank">{GITHUB_ICON}GitHub</a>'
-                '</div>', unsafe_allow_html=True)
 
 
 def hero(before, accent, subtitle, note):

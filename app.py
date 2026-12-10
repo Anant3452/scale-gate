@@ -26,11 +26,8 @@ BADGE_COLOURS = {
 }
 
 
-GITHUB_URL = "https://github.com/Anant3452/scale-gate"
-
-
 def footer():
-    ui.footer(FOOTER, f'RevRag · <a href="{GITHUB_URL}" target="_blank">GitHub</a>')
+    ui.footer(FOOTER, "RevRag")
 
 
 # ---------------------------------------------------------------------------
@@ -59,11 +56,9 @@ def _bar_typed():
 st.session_state.setdefault("bar", DEFAULT_SCALE_BAR)
 st.session_state.setdefault("bar_preset", "5M")
 
-brand_col, links_col, theme_col = st.columns([10, 1.4, 0.5], vertical_alignment="center")
+brand_col, theme_col = st.columns([12, 0.5], vertical_alignment="center")
 with brand_col:
     ui.nav_brand()
-with links_col:
-    ui.nav_links(GITHUB_URL)
 with theme_col:
     dark_on = st.session_state.get("dark", False)
     st.button("", icon=":material/light_mode:" if dark_on else ":material/dark_mode:",
