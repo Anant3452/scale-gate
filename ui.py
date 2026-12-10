@@ -13,6 +13,7 @@ import streamlit as st
 LIGHT = """
   --bg: #FAFAF9; --surface: #FFFFFF; --surface-2: #F1F1EF; --line: #E7E5E4;
   --text: #1C1917; --muted: #78716C; --faint: #A8A29E; --accent: #6D4AFF;
+  --s1: #2563EB; --s2: #0D9488; --s3: #B7791F; --s4: #DB2777; --s5: #7C3AED; --s6: #0891B2;
   --raised: #FFFFFF; --input: #FFFFFF;
   --pass: #1A7F37; --fail: #D1453B; --nodata: #A8A29E;
   --glow-1: rgba(109,74,255,0.20); --glow-2: rgba(56,189,248,0.16); --grad-a: #6D4AFF; --grad-b: #38BDF8;
@@ -22,6 +23,7 @@ LIGHT = """
 DARK = """
   --bg: #0F0F0F; --surface: #161616; --surface-2: #1F1F1F; --line: #2A2A2A;
   --text: #F5F5F4; --muted: #A8A29E; --faint: #78716C; --accent: #A08BFF;
+  --s1: #60A5FA; --s2: #2DD4BF; --s3: #FBBF24; --s4: #F472B6; --s5: #A78BFA; --s6: #22D3EE;
   --raised: #333333; --input: #161616;
   --pass: #3FB950; --fail: #F47067; --nodata: #78716C;
   --glow-1: rgba(124,92,255,0.38); --glow-2: rgba(56,189,248,0.22); --grad-a: #A08BFF; --grad-b: #7DD3FC;
@@ -75,6 +77,25 @@ BASE = """
 .stApp .sg-grad { background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
   -webkit-background-clip: text; background-clip: text; color: transparent !important;
   -webkit-text-fill-color: transparent; }
+.sg-score { border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; margin: 0.6rem 0 1rem 0;
+  background: var(--surface); }
+.sg-score-h { font-weight: 650; font-size: 1.05rem; color: var(--text); margin-bottom: 0.6rem; }
+.sg-score-b { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
+.sg-donut { width: 150px; height: 150px; flex: none; }
+.sg-donut circle { transition: stroke-dashoffset .6s ease; }
+.sg-donut-n { font-size: 22px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: middle; }
+.sg-donut-l { font-size: 7.5px; fill: var(--muted); text-anchor: middle; }
+.sg-score ul { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 240px;
+  display: grid; grid-template-columns: 1fr; gap: 0.35rem; }
+.sg-score li { display: grid; grid-template-columns: 12px auto 1fr; column-gap: 0.55rem; align-items: baseline;
+  margin: 0; padding: 0; font-size: 0.92rem; color: var(--text); }
+.sg-score li i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; align-self: center; }
+.sg-score li i.neg { background: var(--fail, #DC2626); }
+.sg-score li b { font-weight: 700; } .sg-score li b small { color: var(--faint); font-weight: 500; }
+.sg-score li b.neg { color: var(--fail, #DC2626); }
+.sg-score li .ev { grid-column: 2 / 4; font-size: 0.78rem; color: var(--faint); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.sg-score li .nm { white-space: nowrap; }
 .stApp h1.sg-title { font-size: 2.6rem !important; font-weight: 650 !important; letter-spacing: -0.035em;
   line-height: 1.1 !important; color: var(--text) !important; margin: 1.4rem 0 1.6rem 0 !important; padding: 0 !important; }
 .stApp h1.sg-title em { font-family: 'Instrument Serif', Georgia, serif !important; font-style: italic;
@@ -342,6 +363,39 @@ def headline(before, accent):
     """One plain line: the page's only heading. No subtitle, frame or glow."""
     st.markdown(f'<h1 class="sg-title">{_esc(before)} <em>{_esc(accent)}</em></h1>',
                 unsafe_allow_html=True)
+
+
+SCORE_COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"]
+
+
+def score_donut(total, factors):
+    """Fit score as a donut: one slice per factor's earned points, grey for points not earned.
+    Legend shows points / max and the evidence behind each factor."""
+    parts = [(n, p, m, e) for n, p, m, e in factors if m > 0]
+    adjust = [(n, p, e) for n, p, m, e in factors if m == 0 and p]
+    arcs, start = [], 0.0
+    for i, (_, pts, _, _) in enumerate(parts):
+        if pts > 0:
+            arcs.append(f'<circle r="40" cx="50" cy="50" pathLength="100" stroke="{SCORE_COLORS[i % 6]}" '
+                        f'stroke-dasharray="{pts} {100 - pts}" stroke-dashoffset="{-start}"></circle>')
+            start += pts
+    if start < 100:
+        arcs.append(f'<circle r="40" cx="50" cy="50" pathLength="100" stroke="var(--surface-2)" '
+                    f'stroke-dasharray="{100 - start} {start}" stroke-dashoffset="{-start}"></circle>')
+    svg = (f'<svg viewBox="0 0 100 100" class="sg-donut" role="img" aria-label="Fit score {total} of 100">'
+           f'<g transform="rotate(-90 50 50)" fill="none" stroke-width="13">{"".join(arcs)}</g>'
+           f'<text x="50" y="50" class="sg-donut-n">{total}</text>'
+           f'<text x="50" y="64" class="sg-donut-l">of 100</text></svg>')
+    rows = "".join(
+        f'<li title="{_esc(ev)}"><i style="background:{SCORE_COLORS[i % 6]}"></i>'
+        f'<span class="nm">{_esc(n)}</span><b>{p}<small>/{m}</small></b>'
+        f'<span class="ev">{_esc(ev)}</span></li>'
+        for i, (n, p, m, ev) in enumerate(parts))
+    rows += "".join(
+        f'<li title="{_esc(ev)}"><i class="neg"></i><span class="nm">{_esc(n)}</span>'
+        f'<b class="neg">{p}</b><span class="ev">{_esc(ev)}</span></li>' for n, p, ev in adjust)
+    st.markdown(f'<div class="sg-score"><div class="sg-score-h">Fit score</div>'
+                f'<div class="sg-score-b">{svg}<ul>{rows}</ul></div></div>', unsafe_allow_html=True)
 
 
 def chips_label(text):

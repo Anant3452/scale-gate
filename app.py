@@ -369,19 +369,10 @@ with tab_short:
         for rank, q in enumerate(shortlist, start=1):
             r, rt, cv = q.result, q.routing, q.contact
             with st.container(border=True):
-                head, score_col = st.columns([4, 1])
-                with head:
-                    ui.card_title(rank, r.company, ROUTE_LABEL[rt.route])
-                head.caption(f"{r.segment} · {r.app_name} · {rt.reason}")
-                ui.accent_metric(score_col, "Fit score", f"{q.score.total}/100")
-
-                with st.expander("Score breakdown"):
-                    st.dataframe(
-                        pd.DataFrame([{"Factor": f.name, "Points": f.points,
-                                       "Max": str(f.max_points) if f.max_points else "—",
-                                       "Evidence": f.evidence} for f in q.score.factors]),
-                        hide_index=True, width="stretch",
-                    )
+                ui.card_title(rank, r.company, ROUTE_LABEL[rt.route])
+                st.caption(f"{r.segment} · {r.app_name} · {rt.reason}")
+                ui.score_donut(q.score.total, [(f.name, f.points, f.max_points, f.evidence)
+                                               for f in q.score.factors])
 
                 left, right = st.columns(2)
                 with left:
