@@ -192,7 +192,7 @@ pipeline/scale.py       Proxy ranking, confidence, ceiling/floor, PASS/FAIL
 pipeline/routing.py     Expansion / Partner-Competitor / New logo, incumbent penalty
 pipeline/contacts.py    Contact choice, "not found" advice, "likely" priorities
 pipeline/scoring.py     100-point rubric, signal recency
-pipeline/outreach.py    Template drafts, optional Claude polish with fact check
+pipeline/outreach.py    Template drafts, optional polish (Claude, else Gemini) with fact check
 pipeline/shortlist.py   Puts the pipeline together, ranks by score
 pipeline/research.py    Live mode: Claude + web search (Tavily fallback), store data, validation, cache
 integrations/           Google Play, App Store, Hunter, Tavily, SerpApi, Gemini: keys, cache, quota caps

@@ -126,11 +126,17 @@ def _facts(text: str) -> set[str]:
     return set(re.findall(r"\d[\d.,]*\+?|[A-Z][A-Za-z0-9&.\-]+", text))
 
 
+# Ordinary words that start a sentence or sign-off: capitalised, but never a new fact.
+COMMON_WORDS = set("""I We Would Happy Best Thanks Thank Regards Hi Hello Hey Dear At If It The
+Your You Our My This That These Those As With Given Since Many Most Could Can Are Is Do Does
+How What When Where Why Let Looking Hope Quick Just Not And But So Here There Cheers Warm Kind
+In On For To From Any Some Each Also Perhaps Maybe Open Free Worth Glad Keen Sure""".split())
+
+
 def check_polish(original: str, polished: str) -> list[str]:
     """Reasons to reject a polished draft (empty list = OK)."""
     problems = []
-    added = _facts(polished) - _facts(original) - {"I", "We", "Would", "Happy", "Best", "Thanks",
-                                                    "Regards", "Hi", "Hello", "At", "If", "It", "The"}
+    added = _facts(polished) - _facts(original) - COMMON_WORDS
     if added:
         problems.append("added new facts or names: " + ", ".join(sorted(added)[:5]))
     if word_count(polished) > MAX_WORDS:
@@ -142,8 +148,29 @@ def check_polish(original: str, polished: str) -> list[str]:
     return problems
 
 
-def polish_draft(text: str, client) -> tuple[str, str]:
-    """Returns (draft, note). On any problem, returns the original draft and says why."""
+def _finish(text: str, polished: str, by: str) -> tuple[str, str]:
+    problems = check_polish(text, polished)
+    if problems:
+        return text, f"{by} polish rejected (" + "; ".join(problems) + "); kept the template draft."
+    return polished, f"Polished by {by}. Facts checked against the template."
+
+
+def _polish_gemini(text: str, why: str) -> tuple[str, str]:
+    from integrations import IntegrationError, gemini
+    if not gemini.available():
+        return text, f"{why} kept the template draft."
+    try:
+        polished = gemini.generate(POLISH_PROMPT + text, timeout=60).strip()
+    except IntegrationError as e:
+        return text, f"{why} Gemini also failed ({e}); kept the template draft."
+    return _finish(text, polished, "Gemini (Claude unavailable)")
+
+
+def polish_draft(text: str, client=None) -> tuple[str, str]:
+    """Returns (draft, note). Tries Claude, then Gemini if Claude has no working key.
+    On any problem, returns the original draft and says why."""
+    if client is None:
+        return _polish_gemini(text, "No Claude key;")
     import anthropic
     from pipeline.research import FALLBACK_BETA, MODEL
     try:
@@ -152,12 +179,11 @@ def polish_draft(text: str, client) -> tuple[str, str]:
             betas=[FALLBACK_BETA], fallbacks="default",
             messages=[{"role": "user", "content": POLISH_PROMPT + text}],
         )
+    except anthropic.AuthenticationError:
+        return _polish_gemini(text, "Claude key rejected;")
     except anthropic.APIError as e:
-        return text, f"Polish failed ({type(e).__name__}); kept the template draft."
+        return _polish_gemini(text, f"Claude failed ({type(e).__name__});")
     if response.stop_reason != "end_turn":
         return text, f"Polish stopped early ({response.stop_reason}); kept the template draft."
     polished = "".join(b.text for b in response.content if b.type == "text").strip()
-    problems = check_polish(text, polished)
-    if problems:
-        return text, "Polish rejected (" + "; ".join(problems) + "); kept the template draft."
-    return polished, "Polished by Claude. Facts checked against the template."
+    return _finish(text, polished, "Claude")

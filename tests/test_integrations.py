@@ -282,3 +282,22 @@ def test_gemini_output_text_and_cap(monkeypatch):
     monkeypatch.setenv("GEMINI_MONTHLY_CAP", "0")
     with pytest.raises(IntegrationError, match="allowance"):
         gemini.generate("x")
+
+
+def test_polish_falls_back_to_gemini_and_keeps_fact_check(monkeypatch):
+    from pipeline.outreach import polish_draft
+    original = "Hi Ana,\n\nAt your scale, a likely priority is growth. Would a 20-minute call help?"
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(gemini, "generate", lambda prompt, timeout=60: original.replace("help", "be useful"))
+    text, note = polish_draft(original, None)
+    assert "be useful" in text and "Gemini" in note
+    # a Gemini reply that adds a number is rejected; the template stays
+    monkeypatch.setattr(gemini, "generate", lambda prompt, timeout=60: original + " You have 40M users.")
+    text, note = polish_draft(original, None)
+    assert text == original and "rejected" in note
+
+
+def test_polish_without_any_key_keeps_template():
+    from pipeline.outreach import polish_draft
+    text, note = polish_draft("Hi. Would a 20-minute call help?", None)
+    assert text.startswith("Hi.") and "kept the template" in note

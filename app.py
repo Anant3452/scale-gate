@@ -319,9 +319,10 @@ st.session_state.setdefault("statuses", {})
 def _polish(key):
     """Button callback: polish one draft; keeps the template if any fact check fails."""
     try:
-        text, note = polish_draft(st.session_state[f"draft_{key}"], get_client())
-    except ResearchError as e:
-        text, note = st.session_state[f"draft_{key}"], str(e)
+        client = get_client() if has_api_key() else None
+    except ResearchError:
+        client = None
+    text, note = polish_draft(st.session_state[f"draft_{key}"], client)
     st.session_state[f"draft_{key}"] = text
     st.session_state.setdefault("polish_notes", {})[key] = note
 
@@ -411,8 +412,8 @@ with tab_short:
                     text = st.text_area("Draft (editable)", height=230, key=wkey,
                                         label_visibility="collapsed")
                     st.session_state["drafts"][key] = text
-                    if has_api_key():
-                        st.button("Polish wording with Claude (facts unchanged)", key=f"polish_{key}",
+                    if has_api_key() or gemini.available():
+                        st.button("Polish wording (facts unchanged)", key=f"polish_{key}",
                                   on_click=_polish, args=(key,))
                     note = st.session_state.get("polish_notes", {}).get(key)
                     if note:
