@@ -1,0 +1,109 @@
+{
+  "company": "Zerodha",
+  "researched_at": "2026-12-10T17:45",
+  "model": "claude-sonnet-5-5",
+  "searched_urls": [
+    "analyticsindiamag.com/ai-features/nithin-kamath-imagines-zerodha-in-a-world-of-ai",
+    "bloomberg.com/profile/person/21703587",
+    "cgaa.org/article/zerodha-valuation",
+    "en.wikipedia.org/wiki/kailash_nadh",
+    "en.wikipedia.org/wiki/zerodha",
+    "enterpriseai.economictimes.indiatimes.com/amp/news/case-studies/zerodhas-unique-approach-to-ai-prioritizing-practicality-over-strategy/122480554",
+    "entrackr.com/2023/01/zerodha-posts-rs-4964-cr-revenue-and-rs-2094-cr-profit-in-fy22",
+    "entrackr.com/2023/10/groww-surpasses-zerodha-in-active-users",
+    "instockbroker.com/zerodha-review",
+    "investguiding.com/article/zerodha-number-of-clients-2022-statista",
+    "linkedin.com/posts/opjha1_indianstartups-zerodha-ai-activity-7478684859276832768-veyw",
+    "medial.app/news/groww-hits-13-mn-active-users-in-december-zerodhas-growth-slows-f3c2a3691cf3c",
+    "opentools.ai/news/zerodha-embraces-ai-connect-your-account-with-ai-assistants",
+    "tech.getinfotoyou.com/zerodha-ai-trading-assistant-2026-nithin-kamath",
+    "trustybull.com/explain/en/fintech-india/how-many-users-does-indias-top-fintech-app-have",
+    "unifygtm.com/insights/executives/zerodha-ceo",
+    "zerodha.com/about",
+    "zerodha.com/contact"
+  ],
+  "data": {
+    "company": "Zerodha",
+    "segment": "Broker/wealth",
+    "app_name": "Kite",
+    "scale_evidence": [
+      {
+        "metric_name": "active clients on the NSE",
+        "metric_kind": "active_clients",
+        "value": 7890000,
+        "unit": "users",
+        "date": "May 2026",
+        "period": "",
+        "source_url": "https://instockbroker.com/zerodha-review",
+        "source_type": "exchange",
+        "covers_whole_base": true,
+        "quote": "Zerodha has 78.9 lakh active clients on the NSE"
+      }
+    ],
+    "play_install_band": "",
+    "play_band_source_url": "",
+    "contacts": [
+      {
+        "name": "Kailash Nadh",
+        "title": "CTO",
+        "source_url": "https://en.wikipedia.org/wiki/Kailash_Nadh",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Kalpesh Gohil",
+        "title": "Head of Customer care",
+        "source_url": "https://zerodha.com/contact",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Karthik Rangappa",
+        "title": "Whole - Time Director",
+        "source_url": "https://zerodha.com/contact",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Venu Madhav K S",
+        "title": "Chief Risk Officer",
+        "source_url": "https://zerodha.com/contact",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Shravan B K",
+        "title": "Chief Information Security Officer",
+        "source_url": "https://zerodha.com/contact",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Nithin Kamath",
+        "title": "Founder, CEO",
+        "source_url": "https://zerodha.com/about",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Nikhil Kamath",
+        "title": "Co-founder & CFO",
+        "source_url": "https://zerodha.com/about",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Venu Madhav",
+        "title": "Chief of Operations",
+        "source_url": "https://zerodha.com/about",
+        "date": "Dec 2026"
+      }
+    ],
+    "signals": [
+      {
+        "summary": "Zerodha introduced Kite MCP, an AI-integration layer enabling users to connect external AI assistants like Claude, ChatGPT, and Gemini to their trading accounts using the Model Context Protocol.",
+        "date": "May 2026",
+        "source_url": "https://instockbroker.com/zerodha-review"
+      },
+      {
+        "summary": "Zerodha uses self-hosted open-source models to review and analyze 100% of customer support call quality instead of sampling a fraction.",
+        "date": "Jul 2025",
+        "source_url": "https://enterpriseai.economictimes.indiatimes.com/amp/news/case-studies/zerodhas-unique-approach-to-ai-prioritizing-practicality-over-strategy/122480554"
+      }
+    ],
+    "notes": "Zerodha positions itself around practical AI implementations such as support call analysis and Kite MCP, avoiding generic AI strategies."
+  }
+}

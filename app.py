@@ -73,6 +73,7 @@ with theme_col:
               on_click=_toggle_dark, key="theme_btn", type="tertiary",
               help="Switch between light and dark mode")
 ui.theme_reveal()
+ui.headline("Which BFSI apps clear the", "bar?")
 
 def _add_company():
     """Search-bar submit: a seed company is re-selected; any other is researched (cache first)."""
@@ -263,6 +264,9 @@ with tab_gate:
     else:
         counts = {v: sum(r.status == v for r in results) for v in charts.VERDICTS}
         ui.verdict_line(counts, fmt_users(bar))
+        chart = charts.scale_chart(results, bar, st.session_state.get("dark", False))
+        if chart is not None:
+            st.altair_chart(chart, theme=None, width="stretch")
         order = {"PASS": 0, "FAIL": 1, "NO DATA": 2}
         ui.rows([(r.company, ui.tag(r.status), short_reason(r, bar),
                   (r.basis.source_url if r.basis else r.play_band_source) or None, r.reason)

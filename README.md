@@ -159,7 +159,7 @@ Have the Scale Gate tab ready.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Top of the page; point to the footer line "filters, not audited figures" | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
+| 0:00 | Headline "Which BFSI apps clear the bar?"; point to the footer line "filters, not audited figures" | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
 | 0:20 | **Scale Gate tab**: the "8 of 12 pass" line and the company list | "Each row is a company's best public figure against the 5M bar, with a link to its source. Notice the metric names: Paytm reports *monthly transacting users*, Angel One reports *NSE active clients*. We never relabel them as MAU." |
 | 0:40 | **Clean pass:** PhonePe row; then **Evidence** → Sources disagree | "PhonePe passes easily, 301M MAU from its IPO filing. A newer report says 237.75M, so we show both side by side instead of quietly picking one." |
 | 0:55 | **Marginal pass:** Angel One | "Angel One just clears the bar: 6.998M NSE active clients, Medium confidence because it's exchange data, not an app MAU." |

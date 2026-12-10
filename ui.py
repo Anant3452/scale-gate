@@ -75,6 +75,12 @@ BASE = """
 .stApp .sg-grad { background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
   -webkit-background-clip: text; background-clip: text; color: transparent !important;
   -webkit-text-fill-color: transparent; }
+.stApp h1.sg-title { font-size: 2.6rem !important; font-weight: 650 !important; letter-spacing: -0.035em;
+  line-height: 1.1 !important; color: var(--text) !important; margin: 1.4rem 0 1.6rem 0 !important; padding: 0 !important; }
+.stApp h1.sg-title em { font-family: 'Instrument Serif', Georgia, serif !important; font-style: italic;
+  font-weight: 400 !important; background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+  -webkit-background-clip: text; background-clip: text; color: transparent !important; padding-right: 0.08em; }
+@media (max-width: 640px) { .stApp h1.sg-title { font-size: 1.9rem !important; } }
 .stApp .sg-hero h1 { font-size: 4rem !important; font-weight: 700 !important; letter-spacing: -0.045em;
   line-height: 1.05; margin: 0; padding: 0; color: var(--text); }
 .stApp .sg-hero h1 em { font-family: 'Instrument Serif', Georgia, serif !important; font-style: italic;
@@ -330,6 +336,12 @@ def hero(before, accent, subtitle, note, badge=""):
     note_html = f'<p class="sg-note">{note}</p>' if note else ""
     st.markdown(f'<div class="sg-hero">{badge_html}<h1>{kinetic(before)} <em>{accent}</em></h1><p>{subtitle}</p>'
                 f'{note_html}{PLUS}</div>', unsafe_allow_html=True)
+
+
+def headline(before, accent):
+    """One plain line: the page's only heading. No subtitle, frame or glow."""
+    st.markdown(f'<h1 class="sg-title">{_esc(before)} <em>{_esc(accent)}</em></h1>',
+                unsafe_allow_html=True)
 
 
 def chips_label(text):
