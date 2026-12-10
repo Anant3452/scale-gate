@@ -12,13 +12,17 @@ LIGHT = """
   --bg: #FAFAF9; --surface: #FFFFFF; --surface-2: #F1F1EF; --line: #E7E5E4;
   --text: #1C1917; --muted: #78716C; --faint: #A8A29E; --accent: #6D4AFF;
   --raised: #FFFFFF; --input: #FFFFFF;
-  --pass: #1A7F37; --fail: #D1453B; --nodata: #A8A29E; --shadow: 0 1px 2px rgba(28,25,23,0.05), 0 4px 16px rgba(28,25,23,0.05);
+  --pass: #1A7F37; --fail: #D1453B; --nodata: #A8A29E;
+  --glow-1: rgba(109,74,255,0.20); --glow-2: rgba(56,189,248,0.16); --grad-a: #6D4AFF; --grad-b: #38BDF8;
+  --frame: #E7E5E4; --mark: #C4C0BC; --shadow: 0 1px 2px rgba(28,25,23,0.05), 0 4px 16px rgba(28,25,23,0.05);
 """
 DARK = """
   --bg: #0F0F0F; --surface: #161616; --surface-2: #1F1F1F; --line: #2A2A2A;
   --text: #F5F5F4; --muted: #A8A29E; --faint: #78716C; --accent: #A08BFF;
   --raised: #333333; --input: #161616;
-  --pass: #3FB950; --fail: #F47067; --nodata: #78716C; --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
+  --pass: #3FB950; --fail: #F47067; --nodata: #78716C;
+  --glow-1: rgba(124,92,255,0.38); --glow-2: rgba(56,189,248,0.22); --grad-a: #A08BFF; --grad-b: #7DD3FC;
+  --frame: #262626; --mark: #4A4A4A; --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
 """
 
 BASE = """
@@ -42,12 +46,32 @@ BASE = """
   display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem; }
 .stApp .sg-brand-name { font-weight: 600 !important; font-size: 1.05rem !important; margin: 0; }
 
-/* Hero */
-.sg-hero { text-align: center; padding: 5.5rem 0 2rem 0; }
+/* Hero: soft glow, hairline frame with + marks at the corners */
+.sg-hero { position: relative; text-align: center; padding: 5rem 1rem 2.6rem 1rem; margin-top: 1.2rem;
+  border-left: 1px solid var(--frame); border-right: 1px solid var(--frame);
+  border-bottom: 1px solid var(--frame); isolation: isolate; }
+.sg-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 55% 60% at 50% 72%, var(--glow-1), transparent 70%),
+              radial-gradient(ellipse 35% 40% at 62% 80%, var(--glow-2), transparent 70%); }
+.sg-plus { position: absolute; width: 21px; height: 21px; pointer-events: none; }
+.sg-plus::before, .sg-plus::after { content: ""; position: absolute; background: var(--mark); }
+.sg-plus::before { left: 10px; top: 0; width: 1px; height: 21px; }
+.sg-plus::after { top: 10px; left: 0; height: 1px; width: 21px; }
+.sg-plus.bl { left: -11px; bottom: -11px; } .sg-plus.br { right: -11px; bottom: -11px; }
+.stApp .sg-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.95rem;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow);
+  font-size: 0.85rem !important; color: var(--text) !important; margin-bottom: 1.6rem; }
+.sg-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--pass); display: inline-block;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pass) 25%, transparent); }
+.stApp .sg-grad { background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+  -webkit-background-clip: text; background-clip: text; color: transparent !important;
+  -webkit-text-fill-color: transparent; }
 .stApp .sg-hero h1 { font-size: 4rem !important; font-weight: 700 !important; letter-spacing: -0.045em;
   line-height: 1.05; margin: 0; padding: 0; color: var(--text); }
 .stApp .sg-hero h1 em { font-family: 'Instrument Serif', Georgia, serif !important; font-style: italic;
-  font-weight: 400; letter-spacing: -0.01em; color: var(--accent) !important; }
+  font-weight: 400; letter-spacing: -0.01em; padding-right: 0.08em;
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b)); -webkit-background-clip: text;
+  background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; }
 .stApp .sg-hero p { font-size: 1.2rem !important; color: var(--muted) !important; max-width: 640px;
   margin: 1.1rem auto 0 auto; line-height: 1.5; }
 .stApp .sg-hero .sg-note { font-size: 0.82rem !important; color: var(--faint) !important; margin-top: 0.7rem;
@@ -210,6 +234,38 @@ BASE = """
 .stApp .sg-card .sg-d { font-size: 0.82rem !important; color: var(--muted) !important; display: block;
   margin-top: 0.25rem; }
 
+/* Company grid: a bordered wall of the companies checked (names only, never logos) */
+.sg-wall { display: grid; grid-template-columns: 1.3fr 3fr; margin-top: 1.6rem; border-top: 1px solid var(--frame); border-left: 1px solid var(--frame);
+  border-right: 1px solid var(--frame); border-bottom: 1px solid var(--frame); position: relative; }
+.sg-wall-intro { display: flex; flex-direction: column; justify-content: center; padding: 1.5rem 1.6rem;
+  border-right: 1px solid var(--frame); }
+.stApp .sg-wall-intro p { margin: 0; color: var(--muted) !important; font-size: 0.95rem !important; line-height: 1.45; }
+.stApp .sg-wall-intro b { font-weight: 600; }
+.sg-cells { display: grid; grid-template-columns: repeat(4, 1fr); }
+.sg-cell { padding: 1.05rem 1.1rem; border-right: 1px solid var(--frame); border-bottom: 1px solid var(--frame);
+  display: flex; flex-direction: column; gap: 0.25rem; transition: background 0.2s; }
+.sg-cell:nth-child(4n) { border-right: none; }
+.sg-cell:nth-last-child(-n+4):nth-child(4n+1), .sg-cell:nth-last-child(-n+4):nth-child(4n+1) ~ .sg-cell
+  { border-bottom: none; }
+.sg-cell:hover { background: var(--surface); }
+.stApp .sg-cell .sg-cn { font-weight: 600; font-size: 0.92rem !important; color: var(--text) !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stApp .sg-cell .sg-cv { font-size: 0.78rem !important; color: var(--muted) !important; }
+.sg-wall .sg-plus.bl { left: -11px; bottom: -11px; } .sg-wall .sg-plus.br { right: -11px; bottom: -11px; }
+@media (max-width: 800px) { .sg-wall { grid-template-columns: 1fr; } .sg-cells { grid-template-columns: repeat(2, 1fr); }
+  .sg-wall-intro { border-right: none; border-bottom: 1px solid var(--frame); } }
+
+/* Section headings with one gradient phrase */
+.stApp .sg-h { font-size: 1.35rem !important; font-weight: 650; letter-spacing: -0.025em; margin: 2.2rem 0 0.6rem 0;
+  color: var(--text) !important; }
+
+/* Active tab: a faint dotted shimmer, like a scan line */
+@keyframes sg-shimmer { from { background-position: 0 0; } to { background-position: 24px 0; } }
+[data-testid="stTab"][aria-selected="true"] {
+  background-image: radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1.2px);
+  background-size: 6px 6px; animation: sg-shimmer 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { [data-testid="stTab"][aria-selected="true"] { animation: none; } }
+
 /* Footer */
 .stApp .sg-footer, .stApp .sg-footer * { color: var(--faint) !important; font-size: 0.78rem !important; }
 .sg-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem;
@@ -239,9 +295,13 @@ def nav_brand():
                 '<p class="sg-brand-name">Scale Gate</p></div>', unsafe_allow_html=True)
 
 
-def hero(before, accent, subtitle, note):
-    st.markdown(f'<div class="sg-hero"><h1>{before} <em>{accent}</em></h1><p>{subtitle}</p>'
-                f'<p class="sg-note">{note}</p></div>', unsafe_allow_html=True)
+PLUS = '<span class="sg-plus bl"></span><span class="sg-plus br"></span>'
+
+
+def hero(before, accent, subtitle, note, badge=""):
+    badge_html = f'<span class="sg-badge"><i></i>{badge}</span>' if badge else ""
+    st.markdown(f'<div class="sg-hero">{badge_html}<h1>{before} <em>{accent}</em></h1><p>{subtitle}</p>'
+                f'<p class="sg-note">{note}</p>{PLUS}</div>', unsafe_allow_html=True)
 
 
 def chips_label(text):
@@ -323,3 +383,19 @@ def cards(items):
     body = "".join(f'<div class="sg-card"><span class="sg-ic">{icon}</span><span class="sg-t">{_esc(t)}</span>'
                    f'<span class="sg-d">{_esc(d)}</span></div>' for icon, t, d in items)
     st.markdown(f'<div class="sg-cards">{body}</div>', unsafe_allow_html=True)
+
+
+def heading(before, accent=""):
+    """A section heading whose last phrase uses the gradient."""
+    grad = f' <span class="sg-grad">{_esc(accent)}</span>' if accent else ""
+    st.markdown(f'<p class="sg-h">{_esc(before)}{grad}</p>', unsafe_allow_html=True)
+
+
+def company_wall(intro_html, cells):
+    """cells: (company, verdict, figure text). Names only; a dot shows the verdict."""
+    body = "".join(
+        f'<div class="sg-cell" title="{_esc(c)}: {_esc(v)}"><span class="sg-cn">{_esc(c)}</span>'
+        f'<span class="sg-cv"><i class="sg-dot" style="background:{VERDICT_VAR.get(v, "var(--muted)")}"></i>'
+        f'{_esc(v)} · {_esc(fig)}</span></div>' for c, v, fig in cells)
+    st.markdown(f'<div class="sg-wall"><div class="sg-wall-intro">{intro_html}</div>'
+                f'<div class="sg-cells">{body}</div>{PLUS}</div>', unsafe_allow_html=True)

@@ -73,6 +73,7 @@ ui.hero(
     "Find the apps big enough to", "matter.",
     "Check Indian BFSI apps against a scale bar. Every pass gets a contact and a draft.",
     "Scale estimates are filters, not audited figures.",
+    badge="BFSI scale qualifier · data checked Dec 2026",
 )
 
 with st.container(key="control_card"):
@@ -105,6 +106,8 @@ with label_col:
 with chips_col:
     st.pills("Try a bar", list(BAR_PRESETS), key="bar_preset", on_change=_preset_chosen,
              label_visibility="collapsed")
+
+wall_slot = st.container()   # filled once the gate has run
 
 with st.container(key="results"):
     tab_gate, tab_short, tab_export, tab_how = st.tabs(
@@ -200,6 +203,25 @@ results = run_gate(chosen, bar, segments)  # runs on load; updates when any inpu
 outside_icp = [a.company for a in chosen if a.segment not in segments]
 
 
+def wall_figure(r):
+    value, _ = charts.plotted_figure(r)
+    if value is None:
+        return "no public figure"
+    if r.basis is not None and value == r.basis.value:
+        return fmt_users(value, r.basis.value_qualifier)
+    return f"{fmt_users(value)} (install-based)"
+
+
+with wall_slot:
+    if results:
+        n_pass = sum(r.status == "PASS" for r in results)
+        ui.company_wall(
+            f'<p><b>{len(results)} companies</b> checked against a '
+            f'<span class="sg-grad"><b>{fmt_users(bar)}</b></span> monthly-user bar.</p>'
+            f'<p style="margin-top:0.5rem">{n_pass} pass. Each figure is the best public one we found.</p>',
+            [(r.company, r.status, wall_figure(r)) for r in results])
+
+
 # The main table shows only what a reader needs; every other detail is in "All evidence".
 GATE_COLUMNS = ["Company", "Data", "Segment", "Verdict", "Scale metric (as reported)", "Value",
                 "Figure date", "Confidence", "Source", "Reason"]
@@ -284,13 +306,17 @@ with tab_gate:
 
         fails = [r for r in results if r.status != "PASS"]
         if fails:
-            st.subheader(f"Why {len(fails)} {'was' if len(fails) == 1 else 'were'} rejected")
-            ui.rows([(r.company, ui.tag(r.status), r.reason,
-                      (r.basis.source_url if r.basis else r.play_band_source) or None) for r in fails])
+            ui.heading(f"Why {len(fails)} {'was' if len(fails) == 1 else 'were'}", "rejected")
+            rej = [(r.company, ui.tag(r.status), r.reason,
+                    (r.basis.source_url if r.basis else r.play_band_source) or None) for r in fails]
+            ui.rows(rej[:4])
+            if len(rej) > 4:
+                with st.expander(f"Show {len(rej) - 4} more"):
+                    ui.rows(rej[4:])
 
         conflicted = [(r.company, c) for r in results for c in r.conflicts]
         if conflicted:
-            st.subheader("Sources disagree")
+            ui.heading("Sources", "disagree")
             ui.rows([(co, ui.tag("CHECK"), c, None) for co, c in conflicted])
 
         with st.expander("Show all details (table and every figure collected)"):
@@ -482,7 +508,7 @@ with tab_export:
 # Tab: How it works
 # ---------------------------------------------------------------------------
 with tab_how:
-    st.subheader("How a company passes")
+    ui.heading("How a company", "passes")
     ui.flow([
         ("Strong figure ≥ bar", "A High or Medium confidence active-user figure", "PASS"),
         ("Installs below bar", "Active users can never exceed lifetime installs", "FAIL"),
@@ -490,18 +516,18 @@ with tab_how:
         ("Only installs known", "Floor = installs × 10% (our heuristic, Low)", "PASS / NO DATA"),
         ("Nothing found", "Never passed on paper fit alone", "NO DATA"),
     ])
-    st.subheader("Which evidence wins")
+    ui.heading("Which evidence", "wins")
     ui.chain(["Filings", "Press releases", "Exchange data", "News", "Play install band",
               "Modelled estimates", "Reviews"], "Most trusted", "Least")
-    st.subheader("What we never do")
+    ui.heading("What we", "never do")
     ui.cards([
         ("⊘", "No invented figures", "No made-up user figure, company, contact name or title."),
         ("≠", "No relabelled metrics", "MTU, installs and active clients are never shown as MAU."),
         ("✉", "Nothing is sent", "Every message is a draft marked Pending human review."),
     ])
-    st.subheader("Data sources (Live mode)")
+    ui.heading("Data sources", "(Live mode)")
     source_status()
-    st.subheader("Modes")
+    ui.heading("Modes")
     ui.cards([
         ("◐", "Seed · offline", f"12 companies with sourced figures. No API key needed. {SEED_NOTE}"),
         ("◉", "Live · web research", f"Claude ({MODEL}) searches the web; Python keeps only items "
