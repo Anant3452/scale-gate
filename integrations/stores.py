@@ -32,9 +32,9 @@ def name_tokens(name: str) -> set[str]:
 def developer_matches(company: str, developer: str) -> bool:
     """True when the developer shares a distinctive word with the company (e.g. 'hdfc', 'phonepe')."""
     dev_words = name_tokens(developer)
-    for alias in APP_DEVELOPER_ALIASES.get(company, []):      # known legal-entity names
-        if name_tokens(alias) <= dev_words:
-            return True
+    aliases = APP_DEVELOPER_ALIASES.get(company, [])
+    if aliases:                                  # the brand publishes under a legal entity:
+        return any(name_tokens(a) <= dev_words for a in aliases)   # only that entity counts
     company_words = name_tokens(company)
     if not company_words:                       # e.g. "State Bank of India" keeps "state"
         return False

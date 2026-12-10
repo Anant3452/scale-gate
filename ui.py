@@ -451,6 +451,5 @@ THEME_REVEAL_JS = """
 
 def theme_reveal():
     """Installs the circular reveal once per page; the host element is hidden."""
-    import streamlit.components.v1 as components
-    with st.container(key="theme_vt"):
-        components.html(THEME_REVEAL_JS, height=0)
+    with st.container(key="theme_vt"):          # fixed script written here; never user input
+        st.iframe(THEME_REVEAL_JS, height=1)

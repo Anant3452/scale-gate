@@ -115,6 +115,11 @@ class ScaleResult(BaseModel):
     play_band_source: str = ""
     play_band_date: str = ""
     dropped: list[str] = Field(default_factory=list)
+    # Top-N bar only: position in an app-store chart (download momentum, never users)
+    rank: Optional[int] = None
+    rank_app: str = ""
+    rank_chart: str = ""
+    rank_source: str = ""
 
 
 # ---------------------------------------------------------------------------

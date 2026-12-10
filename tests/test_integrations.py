@@ -31,6 +31,7 @@ def test_developer_must_match_company():
     assert not stores.developer_matches("PhonePe", "Google LLC")
     assert stores.developer_matches("Groww", "Billionbrains Garage Ventures Limited")   # legal entity
     assert not stores.developer_matches("Groww", "Willemse France")                    # look-alike app
+    assert not stores.developer_matches("Groww", "Groww Lookalike Studio")             # name in developer
 
 
 def test_itunes_ignores_other_developers(monkeypatch):
@@ -143,3 +144,75 @@ def test_errors_never_show_the_key(monkeypatch):
     with pytest.raises(IntegrationError) as info:
         hunter.account_status()
     assert "secret" not in str(info.value) and "rejected" in str(info.value)
+
+
+# --- SerpApi top charts and the Top-N bar --------------------------------------
+from integrations import serpapi                     # noqa: E402
+from models import load_seed                          # noqa: E402
+from pipeline.rank import apply_rank                  # noqa: E402
+from pipeline.scale import run_gate                   # noqa: E402
+
+CHART = {"label": "Top free · Finance · Google Play India", "checked": "10 Dec 2026",
+         "source": "https://play.google.com/store/apps/category/FINANCE?gl=in",
+         "entries": serpapi.parse_chart({"top_charts": [
+             {"title": "PhonePe UPI", "author": "PhonePe", "product_id": "com.phonepe.app", "link": "https://p/1"},
+             {"title": "Groww", "author": "Groww Lookalike Studio", "product_id": "x.fake", "link": "https://p/x"},
+             {"title": "Groww Stocks", "author": "Billionbrains Garage Ventures Limited", "product_id": "g", "link": "https://p/2"},
+             {"title": "Paytm", "author": "Paytm - One97 Communications", "product_id": "p", "link": "https://p/3"},
+         ]})}
+
+
+def _gate(n, chart=CHART, problem=""):
+    return {r.company: r for r in apply_rank(run_gate(load_seed(), 5_000_000), n, chart, problem)}
+
+
+def test_rank_gate_verdicts():
+    r = _gate(3)
+    assert r["PhonePe"].status == "PASS" and r["PhonePe"].rank == 1
+    assert r["Groww"].rank == 3                       # look-alike at #2 ignored; real developer at #3
+    assert r["Paytm"].status == "FAIL" and r["Paytm"].reason_code == "rank_below"
+    assert r["HDFC Bank"].status == "FAIL" and r["HDFC Bank"].reason_code == "not_in_chart"
+
+
+def test_rank_gate_never_guesses_beyond_the_chart():
+    r = _gate(10)                                     # chart has only 4 entries
+    assert r["HDFC Bank"].status == "NO DATA" and r["HDFC Bank"].rank is None
+
+
+def test_rank_gate_without_chart_is_no_data():
+    r = _gate(25, chart=None, problem="SerpApi: add SERPAPI_API_KEY to .env to use the Top-N bar.")
+    assert all(x.status == "NO DATA" for x in r.values())
+    assert "SERPAPI_API_KEY" in r["PhonePe"].reason
+
+
+def test_rank_is_never_a_user_figure():
+    r = _gate(3)["PhonePe"]
+    assert r.basis is None or "rank" not in r.basis.metric_name.lower()
+    assert r.rank_chart.startswith("Top free")
+
+
+def test_rank_only_pass_scores_without_crash():
+    from pipeline.scoring import score_account
+    r = _gate(3)["PhonePe"].model_copy(update={"basis": None, "floor_estimate": None})
+    score = score_account(r, 10, "x", None, 0, "")
+    assert score.factors[0].points == 0 and "rank" in score.factors[0].evidence
+
+
+def test_serpapi_needs_key_and_respects_cap(monkeypatch):
+    monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
+    with pytest.raises(IntegrationError, match="SERPAPI_API_KEY"):
+        serpapi.top_chart()
+    monkeypatch.setenv("SERPAPI_API_KEY", "test-not-real")
+    monkeypatch.setenv("SERPAPI_MONTHLY_CAP", "0")
+    with pytest.raises(IntegrationError, match="allowance"):
+        serpapi.top_chart()
+
+
+def test_serpapi_error_and_empty_chart(monkeypatch):
+    monkeypatch.setenv("SERPAPI_API_KEY", "test-not-real")
+    monkeypatch.setattr(serpapi, "http_json", lambda *a, **k: {"error": "Invalid API key."})
+    with pytest.raises(IntegrationError, match="Invalid API key"):
+        serpapi.top_chart()
+    monkeypatch.setattr(serpapi, "http_json", lambda *a, **k: {"organic_results": []})
+    with pytest.raises(IntegrationError, match="no chart"):
+        serpapi.top_chart(chart="topgrossing")

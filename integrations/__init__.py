@@ -10,7 +10,7 @@ from integrations.common import IntegrationError, has_key
 
 def status() -> list[dict]:
     """One row per data source, for the status panel. Makes no network calls."""
-    from integrations import hunter, tavily
+    from integrations import hunter, serpapi, tavily
     rows = [
         {"name": "Claude web search", "role": "Live research (first choice)",
          "key": "ANTHROPIC_API_KEY", "ready": has_key("ANTHROPIC_API_KEY"), "usage": ""},
@@ -21,6 +21,9 @@ def status() -> list[dict]:
          "key": "", "ready": True, "usage": "No key needed"},
         {"name": "App Store", "role": "iOS app, rating count",
          "key": "", "ready": True, "usage": "No key needed"},
+        {"name": "SerpApi", "role": "Google Play top charts for the Top-N bar",
+         "key": "SERPAPI_API_KEY", "ready": serpapi.available(),
+         "usage": f"{serpapi.used_this_month()} / {serpapi.monthly_cap()} searches this month"},
         {"name": "Hunter", "role": "Work email for a sourced contact (on click)",
          "key": "HUNTER_API_KEY", "ready": hunter.available(),
          "usage": f"{hunter.used_this_month()} / {hunter.monthly_cap()} searches this month"},

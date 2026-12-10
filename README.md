@@ -127,6 +127,7 @@ Each new search costs API credit (up to 8 web lookups per company).
 | Google Play (`google-play-scraper`) | Install band, rating, review count for the company's own app | none | cached 7 days |
 | App Store (iTunes Search API) | iOS app and rating count | none | cached 7 days |
 | Tavily | Fallback search when Claude's web search fails or is not allowed on the key | `TAVILY_API_KEY` | local cap 900 of 1,000 credits/month |
+| SerpApi | Google Play top chart (Top free or Top grossing, Finance, India) for the **Top-N** bar | `SERPAPI_API_KEY` | one call per chart, cached a day; local cap 200 of 250/month |
 | Hunter | Work email for a contact we already found from a public source, **on click only** | `HUNTER_API_KEY` | checks Hunter's remaining searches first; local cap 20 of 25/month; cached 90 days |
 
 - An app only counts if its **developer** matches the company (legal-entity names are in
@@ -137,6 +138,9 @@ Each new search costs API credit (up to 8 web lookups per company).
   from a pattern, and its verification status. No email means none is shown; we never build one.
   Nothing is sent. Emails go into the export's "Contact email" and "Email source" columns.
 - Tavily results go to Claude **without** web access, and the same URL check applies.
+- **Top-N bar** (Filters → Bar type): PASS if the company's own app (matched by developer) is in
+  the top N of the chart; FAIL if lower, or absent from a chart at least N long; NO DATA if there
+  is no chart or N is longer than the chart. A rank is download momentum, never a user figure.
 - Usage counts and cached answers live in `data/cache/integrations/`, which is in `.gitignore`
   (it holds work emails).
 - Check every source live, with keys never printed and no Hunter credit used:
@@ -190,18 +194,19 @@ pipeline/scoring.py     100-point rubric, signal recency
 pipeline/outreach.py    Template drafts, optional Claude polish with fact check
 pipeline/shortlist.py   Puts the pipeline together, ranks by score
 pipeline/research.py    Live mode: Claude + web search (Tavily fallback), store data, validation, cache
-integrations/           Google Play, App Store, Hunter, Tavily: keys, cache, quota caps
+integrations/           Google Play, App Store, Hunter, Tavily, SerpApi: keys, cache, quota caps
+pipeline/rank.py        Top-N bar: chart position per company
 scripts/check_integrations.py  Live check of every outside source
 pipeline/export.py      CRM CSV / XLSX
-tests/                  51 offline tests (no network, no keys)
+tests/                  58 offline tests (no network, no keys)
 ```
 
 ## 6. Known limits (say these before a judge does)
 
 - Seed figures were gathered in December 2026 and some are old (SBI's 54M MAU is from Feb 2022).
   **Re-check install bands and contacts live; roles and figures change.**
-- "Top-N in app-store category" bar type is under Filters but has no rank data yet; it falls back
-  to the MAU bar and says so.
+- The Top-N bar uses one Google Play chart (Finance, India; up to 50 apps). Insurers and banks
+  may sit in other charts, and a chart moves daily.
 - Contacts need LinkedIn verification before use; live contacts with old sources are flagged.
 - The 10% install floor is our own heuristic, always labelled Low confidence.
 - `google-play-scraper` is unofficial and can break when Google changes the page; failures show

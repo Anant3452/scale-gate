@@ -15,7 +15,7 @@ from pipeline.shortlist import Qualified
 
 CRM_COLUMNS = [
     "Company", "Segment", "App", "Play install band", "Scale metric name", "Scale value", "DAU",
-    "DAU/MAU", "Proxy type", "Source URL", "Figure date", "Confidence", "Verdict",
+    "DAU/MAU", "Proxy type", "Source URL", "Figure date", "Confidence", "Category rank", "Verdict",
     "Rejection reason", "Contact name", "Contact title", "Contact source", "Contact email", "Email source", "Buying signal",
     "Signal date", "Signal source", "Fit score", "Route", "Draft outreach (not sent)",
     "Review status",
@@ -42,6 +42,7 @@ def _scale_cells(r: ScaleResult) -> dict:
         "Source URL": (b.source_url if b else r.play_band_source) or "",
         "Figure date": b.date if b else r.play_band_date,
         "Confidence": r.basis_confidence or "",
+        "Category rank": f"#{r.rank} in {r.rank_chart}" if r.rank else "",
         "Verdict": r.status,
         "Rejection reason": "" if r.status == "PASS" else r.reason,
     }

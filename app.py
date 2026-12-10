@@ -12,11 +12,12 @@ from pipeline.export import build_crm_table, to_csv, to_xlsx
 from pipeline.outreach import DRAFT_BANNER, MAX_WORDS, REVIEW_STATUSES, polish_draft, word_count
 from pipeline.research import MODEL, ResearchError, get_client, has_api_key, research_company
 from pipeline.routing import EXPANSION, NEW_LOGO, PARTNER
+from pipeline.rank import apply_rank
 from pipeline.shortlist import build_shortlist
 from pipeline.scale import PROXY_RANK, fmt_users, run_gate
 import charts
 import integrations
-from integrations import hunter
+from integrations import hunter, serpapi
 from integrations.common import IntegrationError
 import ui
 
@@ -100,6 +101,13 @@ with st.container(key="control_card"):
             companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names,
                                        key="companies")
             bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
+            top_n, rank_chart_id = 25, "topselling_free"
+            if bar_type != "MAU":
+                top_n = st.number_input("Top N (Google Play, Finance, India)", 1, 50, 25, key="top_n",
+                                        help="A chart has at most 50 apps. Rank shows download "
+                                             "momentum, not users.")
+                rank_chart_id = st.selectbox("Chart", list(serpapi.CHARTS),
+                                             format_func=serpapi.CHARTS.get, key="rank_chart")
 
 _, label_col, chips_col, _ = st.columns([2.2, 1.1, 2.6, 2.2], vertical_alignment="center")
 with label_col:
@@ -199,6 +207,14 @@ if mode.startswith("Live"):
             chosen.append(acc)
             live_names.add(acc.company)
 results = run_gate(chosen, bar, segments)  # runs on load; updates when any input changes
+rank_mode = bar_type != "MAU"
+rank_problem = ""
+if rank_mode:
+    try:
+        rank_data = serpapi.top_chart(chart=rank_chart_id)
+    except IntegrationError as e:
+        rank_data, rank_problem = None, str(e)
+    results = apply_rank(results, int(top_n), rank_data, rank_problem)
 outside_icp = [a.company for a in chosen if a.segment not in segments]
 
 
@@ -217,6 +233,8 @@ SHORT_LABEL = {
 
 def short_reason(r, bar_):
     """A few words for the row; the full reason shows on hover and in the details table."""
+    if r.reason_code in ("rank_pass", "rank_below", "not_in_chart", "no_rank"):
+        return r.reason
     value, metric = charts.plotted_figure(r)
     label = SHORT_LABEL.get(r.reason_code, r.status)
     if value is None:
@@ -290,27 +308,37 @@ with tab_gate:
     if mode.startswith("Live"):
         with st.expander("Live research", expanded=True):
             live_research_panel()
-    if bar_type != "MAU":
-        st.warning("Category-rank data has not been collected yet. Verdicts still use the MAU bar.")
+    if rank_mode and rank_problem:
+        st.warning(rank_problem)
     if not results:
         st.info("No company selected. Open **Filters** above.")
     else:
         dark = st.session_state.get("dark", False)
         counts = {v: sum(r.status == v for r in results) for v in charts.VERDICTS}
-        ui.verdict_line(counts, fmt_users(bar))
+        ui.verdict_line(counts, f"top {int(top_n)}" if rank_mode else fmt_users(bar))
 
-        chart = charts.scale_chart(results, bar, dark)
-        if chart is not None:
-            st.altair_chart(chart, theme=None, width="stretch")
-        unplotted = [r.company for r in results if charts.plotted_figure(r)[0] is None]
-        if unplotted:
-            st.caption("Not on the chart (no public figure at all): " + ", ".join(unplotted))
+        if rank_mode:
+            chart = charts.rank_chart(results, int(top_n), dark)
+            if chart is not None:
+                st.altair_chart(chart, theme=None, width="stretch")
+            unranked = [r.company for r in results if r.rank is None]
+            if unranked:
+                st.caption("Not in the chart: " + ", ".join(unranked))
+            st.caption("Rank = position in a Google Play chart: recent download momentum, not users.")
+        else:
+            chart = charts.scale_chart(results, bar, dark)
+            if chart is not None:
+                st.altair_chart(chart, theme=None, width="stretch")
+            unplotted = [r.company for r in results if charts.plotted_figure(r)[0] is None]
+            if unplotted:
+                st.caption("Not on the chart (no public figure at all): " + ", ".join(unplotted))
 
         fails = [r for r in results if r.status != "PASS"]
         if fails:
             ui.heading(f"Why {len(fails)} {'was' if len(fails) == 1 else 'were'}", "rejected")
             rej = [(r.company, ui.tag(r.status), short_reason(r, bar),
-                    (r.basis.source_url if r.basis else r.play_band_source) or None, r.reason) for r in fails]
+                    (r.rank_source or (r.basis.source_url if r.basis else r.play_band_source)) or None, r.reason)
+                   for r in fails]
             ui.rows(rej[:4])
             if len(rej) > 4:
                 with st.expander(f"Show {len(rej) - 4} more"):

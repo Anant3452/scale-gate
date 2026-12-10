@@ -113,3 +113,30 @@ def score_chart(shortlist, route_label, dark=False):
     labels = alt.Chart(df).mark_text(align="left", dx=6, fontSize=12, fontWeight=600).encode(
         x="Score:Q", y=alt.Y("Company:N", sort=order), text="Score:Q", color=alt.value(p["text"]))
     return _style((bars + labels).properties(height=max(120, 34 * len(df))), dark)
+
+
+def rank_chart(results, n, dark=False):
+    """Chart position per ranked company (1 = top). Longer bar = better rank; dashed line at N."""
+    p = PALETTE[dark]
+    rows = [{"Company": r.company, "Verdict": r.status, "Rank": r.rank, "score": 51 - r.rank,
+             "label": f"#{r.rank}", "App": r.rank_app, "Chart": r.rank_chart, "source": r.rank_source or None}
+            for r in results if r.rank is not None]
+    if not rows:
+        return None
+    df = pd.DataFrame(rows).sort_values("Rank")
+    order = df["Company"].tolist()
+    x = alt.X("score:Q", scale=alt.Scale(domain=[0, 50]), title="Chart position (left = #50, right = #1)",
+              axis=alt.Axis(values=[1, 11, 26, 41, 50], labelExpr="'#' + (51 - datum.value)"))
+    y = alt.Y("Company:N", sort=order, title=None,
+              axis=alt.Axis(labelColor=p["text"], labelFontSize=13, labelLimit=220))
+    colour = alt.Color("Verdict:N", scale=alt.Scale(domain=VERDICTS, range=[p[v] for v in VERDICTS]),
+                       legend=None)
+    bars = alt.Chart(df).mark_bar(height=16, cornerRadiusEnd=4).encode(
+        x=x, y=y, color=colour, href="source:N", tooltip=["Company", "Rank", "App", "Chart", "Verdict"])
+    labels = alt.Chart(df).mark_text(align="left", dx=6, fontSize=12).encode(
+        x="score:Q", y=alt.Y("Company:N", sort=order), text="label:N", color=alt.value(p["muted"]))
+    line = pd.DataFrame({"score": [51 - n - 0.5], "label": [f"Top {n}"]})
+    rule = alt.Chart(line).mark_rule(strokeDash=[5, 4], strokeWidth=1.5, color=p["rule"]).encode(x="score:Q")
+    rule_label = alt.Chart(line).mark_text(align="left", dx=6, dy=-6, fontSize=12, fontWeight=600,
+                                           color=p["rule"]).encode(x="score:Q", y=alt.value(0), text="label:N")
+    return _style((bars + labels + rule + rule_label).properties(height=max(120, 34 * len(df))), dark)

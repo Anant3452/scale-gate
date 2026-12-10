@@ -4,6 +4,7 @@ Live check of every outside data source. Run:  .venv/bin/python scripts/check_in
 - Google Play and the App Store are called for real (free, no key).
 - Hunter: only the free /account call (no search credit is used).
 - Tavily: one basic search (1 of the 1,000 free monthly credits), only if a key is set.
+- SerpApi: one chart search (1 of 250 free monthly searches), only if a key is set; cached a day.
 - Claude: key presence only; Live research is tested from the app.
 Keys are never printed.
 """
@@ -12,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from integrations import hunter, tavily                     # noqa: E402
+from integrations import hunter, serpapi, tavily            # noqa: E402
 from integrations.common import IntegrationError, has_key   # noqa: E402
 from integrations.stores import itunes_lookup, play_lookup  # noqa: E402
 
@@ -49,10 +50,17 @@ def tavily_check():
     return f"{len(tavily.search('PhonePe monthly active users', max_results=3))} results"
 
 
+def serp_check():
+    c = serpapi.top_chart()
+    top = ", ".join(f"#{e['rank']} {e['title'][:24]}" for e in c["entries"][:3])
+    return f"{len(c['entries'])} apps in {c['label']} · {top}"
+
+
 check("Google Play", play)
 check("App Store (iTunes)", ios)
 check("Hunter", hunter_check, "HUNTER_API_KEY")
 check("Tavily", tavily_check, "TAVILY_API_KEY")
+check("SerpApi", serp_check, "SERPAPI_API_KEY")
 rows.append(("Claude web search", "KEY SET" if has_key("ANTHROPIC_API_KEY") else "AWAITING KEY",
              "tested through Live research in the app"))
 if not has_key("ANTHROPIC_API_KEY"):

@@ -151,11 +151,15 @@ def score_account(result: ScaleResult, contact_pts: int, contact_text: str,
     if result.floor_estimate is not None and result.status == "PASS":
         value = result.floor_estimate
         text = f"Floor estimate {fmt_users(value)} (installs x 10%, our heuristic)"
-    else:
+    elif result.basis is not None and result.basis.value is not None:
         b = result.basis
         value = b.value
         text = f"{fmt_users(b.value, b.value_qualifier)} {b.metric_name} ({b.date})"
-    factors.append(Factor(name="Scale", points=scale_points(value), max_points=30, evidence=text))
+    else:                                   # passed on category rank with no public user figure
+        value = None
+        text = f"No public user figure; passed on rank: {result.reason}"
+    factors.append(Factor(name="Scale", points=scale_points(value) if value is not None else 0,
+                          max_points=30, evidence=text))
 
     conf = result.basis_confidence or "Low"
     factors.append(Factor(name="Scale confidence", points=CONF_POINTS[conf], max_points=10,
