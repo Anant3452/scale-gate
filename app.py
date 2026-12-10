@@ -9,6 +9,7 @@ from config import (DEFAULT_SCALE_BAR, EXISTING_CUSTOMERS, FOOTER, ICP_SEGMENTS,
                     NO_DATA, SEED_NOTE)
 from models import Account, load_seed
 from pipeline.export import build_crm_table, to_csv, to_xlsx
+from pipeline.scoring import signal_strength
 from pipeline.outreach import DRAFT_BANNER, MAX_WORDS, REVIEW_STATUSES, polish_draft, word_count
 from pipeline.research import MODEL, ResearchError, get_client, has_api_key, research_company
 from pipeline.routing import EXPANSION, NEW_LOGO, PARTNER
@@ -393,7 +394,10 @@ with tab_short:
                     st.markdown("**Buying signal** (highest scoring)")
                     s = q.signal
                     if s:
+                        tier, label, why = signal_strength(s)
+                        ui.signal_tier(tier, label)
                         st.markdown(f"{s.summary}  \n{s.date} · [source]({s.source_url})")
+                        st.caption(why)
                     else:
                         st.markdown("No public buying signal found.")
                     if rt.incumbent_vendor:

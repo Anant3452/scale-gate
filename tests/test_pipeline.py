@@ -428,3 +428,36 @@ def test_money_figures_are_never_user_counts():
     assert not research.is_money_figure("Customers", "11,000,000+ Customers", "users")
     assert not research.is_money_figure("Monthly transacting users", "over 2 crore users", "users")
     assert not research.is_money_figure("NSE active clients", "1.2 crore active clients", "users")
+
+
+def test_signal_tiers_need_not_news():
+    from pipeline.scoring import signal_kind, signal_strength
+    cto = Signal(summary="New CTO appointed; takes expanded role", date="Nov 2026", source_url="x")
+    assert signal_kind(cto) == "leader_change" and signal_points(cto, TODAY)[0] == 5
+    mandate = Signal(summary="New CTO hired to bring AI-led intelligence into core systems",
+                     date="Nov 2026", source_url="x")
+    assert signal_kind(mandate) == "leader_with_mandate" and signal_points(mandate, TODAY)[0] == 15
+    own = Signal(summary="Launched agentic AI for banks and insurers", date="Nov 2026", source_url="x")
+    assert signal_kind(own) == "builds_own_ai" and signal_points(own, TODAY)[0] == 5
+    bot = Signal(summary="Launched an AI assistant for customers in 20 languages", date="Nov 2026",
+                 source_url="x")
+    assert signal_strength(bot)[0] == "Strong" and signal_strength(bot)[2].startswith("Likely")
+
+
+def test_model_cannot_talk_a_weak_signal_up():
+    from pipeline.scoring import signal_kind
+    s = Signal(summary="New CTO appointed", date="Nov 2026", source_url="x", kind="ai_for_customers")
+    assert signal_kind(s) == "leader_change"
+    s = Signal(summary="New CTO appointed", date="Nov 2026", source_url="x", kind="leader_with_mandate")
+    assert signal_kind(s) == "leader_change"            # no stated mandate in the source
+
+
+def test_second_signal_backs_up_the_first():
+    target = Signal(summary="App relaunched with a target of 50 crore users", date="Nov 2026",
+                    source_url="x")
+    mandate = Signal(summary="New Head of Digital hired to drive AI in customer service",
+                     date="Oct 2026", source_url="x")
+    pts, text = signal_points(target, TODAY, [target, mandate])
+    assert pts == 20 and "backed by" in text
+    weak = Signal(summary="CFO appointed", date="Nov 2026", source_url="x")
+    assert signal_points(weak, TODAY, [weak, mandate])[0] == 5   # a weak signal gets no bonus

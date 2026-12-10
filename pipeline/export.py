@@ -9,6 +9,7 @@ from typing import Optional
 import pandas as pd
 
 from config import NO_CONTACT, NO_DATA
+from pipeline.scoring import signal_strength
 from pipeline.outreach import REVIEW_STATUSES
 from pipeline.scale import PROXY_RANK, ScaleResult, fmt_users
 from pipeline.shortlist import Qualified
@@ -17,7 +18,7 @@ CRM_COLUMNS = [
     "Company", "Segment", "App", "Play install band", "Scale metric name", "Scale value", "DAU",
     "DAU/MAU", "Proxy type", "Source URL", "Figure date", "Confidence", "Category rank", "Verdict",
     "Rejection reason", "Contact name", "Contact title", "Contact source", "Contact email", "Email source", "Buying signal",
-    "Signal date", "Signal source", "Fit score", "Route", "Draft outreach (not sent)",
+    "Signal date", "Signal source", "Signal strength", "Why the signal matters (likely)", "Fit score", "Route", "Draft outreach (not sent)",
     "Review status",
 ]
 
@@ -77,6 +78,8 @@ def build_crm_table(results: list[ScaleResult], shortlist: list[Qualified],
             "Buying signal": s.summary if s else "",
             "Signal date": s.date if s else "",
             "Signal source": s.source_url if s else "",
+            "Signal strength": " · ".join(signal_strength(s)[:2]) if s else "",
+            "Why the signal matters (likely)": signal_strength(s)[2] if s else "",
             "Fit score": q.score.total,
             "Route": q.routing.route,
             "Draft outreach (not sent)": draft,

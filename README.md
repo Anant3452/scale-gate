@@ -101,12 +101,15 @@ source and period.
 | Scale | ≥50M 30 · 20–50M 24 · 10–20M 18 · 5–10M 12 · below 5M 6 (only if you lower the bar) |
 | Scale confidence | High 10 · Medium 6 · Low 2 |
 | DAU/MAU | ≥40% 10 · 20–40% 6 · <20% 3 · unknown 0 |
-| Buying signal | AI/CX/collections or new digital leader: ≤6 months 25 · 6–12 months 15 · older or generic 5 · none 0 |
+| Buying signal | By what it says about need: **Strong** 25 (AI assistant / bot for customers, collections or call-centre automation, regulator or public service pressure) · **Medium** 15 (user-growth target or app relaunch, new leader *with* a stated digital/AI mandate) · **Weak** 5 (leadership change alone, builds its own AI agents, other news). 6–12 months old ×0.6; older or undated 5; none 0. +5 (max 25) when a second Strong/Medium signal of another type backs it up |
 | ICP fit | Lender/insurer 15 · bank 12 · broker/wealth 10 · payments 6 |
 | Contact | Leader in a relevant role 10 · CEO/CTO only 5 · none 0 |
 | Adjustment | Incumbent voice-AI vendor −10 |
 
-A departure alone ("Head of Digital left") counts as a generic signal, not a new leader.
+A new CTO alone is a **Weak** signal: a hire says nothing about need. A departure alone is Weak too.
+Each signal card shows its tier and a "why it matters" line (an inference, so it starts with "Likely").
+The research model labels each signal's type and quotes the source; a Strong label must be backed
+by the source's own words, or the rule-based type is used instead.
 
 ### Live mode
 
@@ -191,7 +194,7 @@ data/cache/             Live research results
 pipeline/scale.py       Proxy ranking, confidence, ceiling/floor, PASS/FAIL
 pipeline/routing.py     Expansion / Partner-Competitor / New logo, incumbent penalty
 pipeline/contacts.py    Contact choice, "not found" advice, "likely" priorities
-pipeline/scoring.py     100-point rubric, signal recency
+pipeline/scoring.py     100-point rubric, signal types and tiers
 pipeline/outreach.py    Template drafts, optional polish (Claude, else Gemini) with fact check
 pipeline/shortlist.py   Puts the pipeline together, ranks by score
 pipeline/research.py    Live mode: Claude + web search (Tavily fallback), store data, validation, cache

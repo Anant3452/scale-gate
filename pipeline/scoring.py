@@ -4,8 +4,13 @@ Step 6: the 100-point fit score, for companies that PASS only.
   Scale              >=50M = 30; 20-50M = 24; 10-20M = 18; 5-10M = 12; below 5M = 6*
   Scale confidence   High 10; Medium 6; Low 2
   DAU/MAU            >=40% = 10; 20-40% = 6; <20% = 3; unknown = 0
-  Buying signal      AI/CX/collections initiative or new digital leader: <=6 months = 25;
-                     6-12 months = 15; older or generic = 5; none = 0
+  Buying signal      By type, then age (see SIGNAL_KINDS):
+                       Strong  (AI for customers, collections automation, service pressure) 25
+                       Medium  (growth target or relaunch, new leader WITH a stated mandate) 15
+                       Weak    (leadership change alone, own competing AI, other news)        5
+                     6-12 months old: x0.6. Older, or no month: 5. None: 0.
+                     +5 (max 25) when a second Strong/Medium signal of another type, from the
+                     last 12 months, backs it up.
   ICP fit            Lender/insurer 15; bank 12; broker/wealth 10; payments-only 6
   Contact            Named leader in a relevant role 10; only CEO/CTO 5; none 0
   Adjustment         Incumbent voice-AI vendor -10
@@ -26,14 +31,36 @@ from pipeline.scale import ScaleResult, fmt_users
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
 
-# Words that make a signal an AI / CX / collections initiative or a new digital leader.
-RELEVANT_SIGNAL_WORDS = [
-    "ai", "bot", "bots", "assistant", "agentic", "voice", "collection", "collections",
-    "customer", "cx", "whatsapp", "digital", "app", "netbanking", "cto", "appointed",
-    "hired", "new",
-]
+# Buying-signal types. Points depend on what the signal says about NEED for AI agents that talk
+# to customers, not on whether it is news. "why" is shown on the card; it is an inference, so it
+# starts with "Likely".
+SIGNAL_KINDS = {
+    "ai_for_customers": ("Strong", 25, "AI assistant, chatbot or voice bot for customers",
+                         "Likely already buying conversational AI for customers, so AI agents that "
+                         "sell, service or collect in the app are an easy next step."),
+    "collections_automation": ("Strong", 25, "Collections or call-centre automation",
+                               "Likely a direct use case: collections and call-centre calls are what "
+                               "voice and chat agents take over first."),
+    "service_pressure": ("Strong", 25, "Regulator or public pressure on customer service",
+                         "Likely needs to answer more customers, faster, without adding headcount."),
+    "growth_target": ("Medium", 15, "Stated user-growth target or app relaunch",
+                      "Likely more customers to onboard and engage than human teams can cover."),
+    "leader_with_mandate": ("Medium", 15, "New leader with a stated digital or AI mandate",
+                            "Likely reviewing tools and vendors in their first year in the role."),
+    "builds_own_ai": ("Weak", 5, "Builds and sells its own AI agents",
+                      "More a partner or competitor than a buyer."),
+    "leader_change": ("Weak", 5, "Leadership change with no stated mandate",
+                      "A hire or exit alone says nothing about need: worth watching, not acting on."),
+    "other": ("Weak", 5, "Other news", "No clear link to a need for AI agents."),
+}
+STRONG_EVIDENCE = re.compile(r"\b(ai|bots?|chatbots?|voice|assistant|agents?|agentic|genai|"
+                             r"collections?|recovery|call[- ]?cent(?:re|er)|penalty|penalised|"
+                             r"penalized|complaints?|grievances?)\b", re.I)
+PEOPLE = re.compile(r"\b(appoint\w*|hired?|joins?|named|cto|cio|cdo|head of|chief|leadership|"
+                    r"left|relieved|resign\w*|stepped down|exit\w*|takes)\b", re.I)
+MANDATE = re.compile(r"\b(to (bring|lead|drive|build|scale)|mandate|charged with|tasked)\b", re.I)
 
-# A departure on its own is not "a new digital leader": it scores as generic.
+# A departure on its own is not "a new digital leader".
 DEPARTURE_WORDS = ["left", "relieved", "resigned", "stepped down", "exit"]
 ARRIVAL_WORDS = ["new", "appointed", "hired", "takes"]
 
@@ -82,37 +109,86 @@ def is_departure_only(signal: Signal) -> bool:
     return any(w in text for w in DEPARTURE_WORDS) and not any(w in words for w in ARRIVAL_WORDS)
 
 
-def is_relevant_signal(signal: Signal) -> bool:
-    if is_departure_only(signal):
-        return False
-    words = re.findall(r"[a-z0-9.]+", signal.summary.lower())
-    return any(w in words for w in RELEVANT_SIGNAL_WORDS)
+def classify(signal: Signal) -> str:
+    """Rule-based type, used when the research model gave no valid type (and for old caches)."""
+    t = f"{signal.summary} {signal.quote}"
+    low = t.lower()
+    if re.search(r"\b(for banks|for insurers|for (other )?(lenders|businesses|enterprises)|sells?|"
+                 r"platform for)\b", low) and STRONG_EVIDENCE.search(t):
+        return "builds_own_ai"
+    if PEOPLE.search(t) and not re.search(r"\b(launch\w*|rolls? out|deploy\w*)\b", low):
+        if is_departure_only(signal):
+            return "leader_change"
+        return "leader_with_mandate" if MANDATE.search(t) and STRONG_EVIDENCE.search(t) else "leader_change"
+    if re.search(r"\b(collections?|recovery|call[- ]?cent(?:re|er))\b", low):
+        return "collections_automation"
+    if re.search(r"\b(penalt\w*|penalised|penalized|complaints?|grievances?|ombudsman)\b", low):
+        return "service_pressure"
+    if STRONG_EVIDENCE.search(t):
+        return "ai_for_customers"
+    if re.search(r"\b(target|relaunch\w*|launched|rewrite|revamp\w*|2\.0|crore users)\b", low):
+        return "growth_target"
+    return "other"
 
 
-def signal_points(signal: Optional[Signal], today: date) -> tuple[int, str]:
+def signal_kind(signal: Signal) -> str:
+    """The research model's type, if valid. A Strong type must be backed by the words of the
+    summary or quote; otherwise the rule-based type wins (no talking a weak signal up)."""
+    kind = signal.kind if signal.kind in SIGNAL_KINDS else ""
+    if not kind:
+        return classify(signal)
+    if SIGNAL_KINDS[kind][0] == "Strong" and not STRONG_EVIDENCE.search(f"{signal.summary} {signal.quote}"):
+        return classify(signal)
+    if kind == "leader_with_mandate" and not MANDATE.search(f"{signal.summary} {signal.quote}"):
+        return "leader_change"
+    return kind
+
+
+def signal_strength(signal: Signal) -> tuple[str, str, str]:
+    """(tier, type label, why it matters)."""
+    tier, _, label, why = SIGNAL_KINDS[signal_kind(signal)]
+    return tier, label, why
+
+
+def _base_points(signal: Signal, today: date) -> int:
+    tier, pts, _, _ = SIGNAL_KINDS[signal_kind(signal)]
+    age = months_ago(signal.date, today)
+    if tier == "Weak" or age is None or age > 12:
+        return 5
+    return pts if age <= 6 else round(pts * 0.6)
+
+
+def signal_points(signal: Optional[Signal], today: date,
+                  others: Optional[list[Signal]] = None) -> tuple[int, str]:
     if signal is None:
         return 0, "No public buying signal found."
+    tier, label, _ = signal_strength(signal)
     age = months_ago(signal.date, today)
-    label = f"{signal.summary} ({signal.date})"
-    if not is_relevant_signal(signal):
-        return 5, f"Generic signal: {label}"
-    if age is None:
-        return 5, f"Signal without a month, treated as older: {label}"
-    if age <= 6:
-        return 25, f"{label}, {age} months ago"
-    if age <= 12:
-        return 15, f"{label}, {age} months ago"
-    return 5, f"{label}, {age} months ago (older than 12 months)"
+    when = ("no month given" if age is None else "this month" if age == 0
+            else "1 month ago" if age == 1 else f"{age} months ago")
+    pts = _base_points(signal, today)
+    text = f"{tier}: {label}, {when}"
+    if tier != "Weak" and age is not None and age > 12:
+        text += " (older than 12 months)"
+    backers = [o for o in (others or []) if o is not signal
+               and signal_kind(o) != signal_kind(signal)
+               and SIGNAL_KINDS[signal_kind(o)][0] != "Weak"
+               and (months_ago(o.date, today) is not None and months_ago(o.date, today) <= 12)]
+    if backers and tier != "Weak" and pts < 25:
+        pts = min(25, pts + 5)
+        text += f"; +5, backed by: {signal_strength(backers[0])[1].lower()}"
+    return pts, text
 
 
 def best_signal(signals: list[Signal], today: date) -> Optional[Signal]:
-    """Highest-scoring signal; ties go to the most recent."""
+    """Highest-scoring signal; ties go to the stronger type, then the most recent."""
     if not signals:
         return None
+    rank = {"Strong": 2, "Medium": 1, "Weak": 0}
 
     def key(s):
         age = months_ago(s.date, today)
-        return signal_points(s, today)[0], -(age if age is not None else 999)
+        return _base_points(s, today), rank[signal_strength(s)[0]], -(age if age is not None else 999)
     return max(signals, key=key)
 
 
@@ -143,7 +219,7 @@ def dau_mau_points(ratio: Optional[float]) -> int:
 
 def score_account(result: ScaleResult, contact_pts: int, contact_text: str,
                   signal: Optional[Signal], incumbent_penalty: int, incumbent_vendor: str,
-                  today: Optional[date] = None) -> Score:
+                  today: Optional[date] = None, all_signals: Optional[list[Signal]] = None) -> Score:
     today = today or date.today()
     factors = []
 
@@ -168,7 +244,7 @@ def score_account(result: ScaleResult, contact_pts: int, contact_text: str,
     factors.append(Factor(name="DAU/MAU stickiness", points=dau_mau_points(result.dau_mau),
                           max_points=10, evidence=result.dau_mau_note))
 
-    pts, text = signal_points(signal, today)
+    pts, text = signal_points(signal, today, all_signals)
     factors.append(Factor(name="Buying signal", points=pts, max_points=25, evidence=text))
 
     factors.append(Factor(name="ICP fit", points=ICP_POINTS.get(result.segment, 0), max_points=15,

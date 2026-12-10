@@ -1,0 +1,56 @@
+{
+  "company": "navi",
+  "researched_at": "2026-12-10T18:04",
+  "model": "gemini-3.5-flash-lite",
+  "method": "Tavily search + Gemini (fallback)",
+  "searched_urls": [
+    "appbrain.com/dev/navi+group+ireland",
+    "bankingnewsai.com/fintech/navan",
+    "bwdisrupt.com/article/navi-net-loss-widens-269-to-rs-466-cr-in-fy26-625537",
+    "contactcentertechnologyinsights.com/news/narvar-launches-navi-agentic-post-purchase-assistant",
+    "cxoinsiders.com/rivian-appoints-greg-revelle-as-chief-customer-officer",
+    "digitalcommerce360.com/2024/08/30/navistar-chief-digital-officer-oh",
+    "digitalcommerce360.com/2024/08/30/navistar-chief-digital-officer-oh/amp",
+    "linkedin.com/posts/cxospotlight_navi-grewal-has-been-appointed-chief-digital-activity-7525569196655759360-eocr",
+    "linkedin.com/posts/italwire_navi-grewal-appointed-chief-digital-ai-and-activity-7517440798477516800-cx-e",
+    "linkedin.com/posts/navsoft_nrf2026-customerexperience-aiagents-activity-7414350082583511040-bhzh",
+    "navex.com/en-us/company/press-room/navex-expands-nira-bringing-smarter-ai-to-the-customer-support-experience",
+    "navi.app",
+    "navi.com/corporate-governance/annual-return",
+    "navitastech.com/leadership",
+    "navout.ai/blog/agentic-ai-in-2026-how-navout-helps-cx-leaders-move-from-experimentation-to-impact",
+    "pro.edgex.exchange/en-us/news/article/navex-nira-for-support",
+    "public-assets.prod.navi-tech.in/navi-website-assests/documents/navi_limited_ar_202526_web_file_8th_september_2026_20260908201424.pdf",
+    "theoutpost.ai/news-story/chat-gpt-hits-1-billion-monthly-active-users-faster-than-tik-tok-instagram-and-you-tube-26918"
+  ],
+  "data": {
+    "company": "Navi",
+    "segment": "NBFC/lender",
+    "app_name": "",
+    "scale_evidence": [
+      {
+        "metric_name": "Monthly transacting users",
+        "metric_kind": "monthly_transacting",
+        "value": 29000000,
+        "unit": "users",
+        "date": "Mar 2026",
+        "period": "FY 2026",
+        "source_url": "https://public-assets.prod.navi-tech.in/navi-website-assests/documents/Navi_Limited_AR_202526_Web_file_8th_September_2026_20260908201424.pdf",
+        "source_type": "filing",
+        "covers_whole_base": true,
+        "quote": "Monthly transacting users nearly tripled from 1.1 Cr to 2.9 Cr"
+      }
+    ],
+    "play_install_band": "",
+    "play_band_source_url": "",
+    "contacts": [],
+    "signals": [
+      {
+        "summary": "Navi UPI emerged as one of the fastest-growing consumer platforms, with monthly transacting users nearly tripled and market share increasing to 3.5%.",
+        "date": "Sep 2026",
+        "source_url": "https://public-assets.prod.navi-tech.in/navi-website-assests/documents/Navi_Limited_AR_202526_Web_file_8th_September_2026_20260908201424.pdf"
+      }
+    ],
+    "notes": ""
+  }
+}

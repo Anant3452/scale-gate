@@ -59,6 +59,8 @@ class Signal(BaseModel):
     summary: str
     date: str = ""
     source_url: str = ""
+    kind: str = ""      # one of pipeline.scoring.SIGNAL_KINDS; empty = classify from the summary
+    quote: str = ""     # under 15 words from the source, when the research model gives one
 
 
 class AppIntel(BaseModel):

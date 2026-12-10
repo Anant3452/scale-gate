@@ -55,7 +55,8 @@
         {
           "summary": "New CTO appointed; Rahul Chari takes expanded Chief Product & Technology Officer role",
           "date": "Jul 2026",
-          "source_url": "https://www.business-standard.com/companies/news/phonepe-appoints-srijon-biswas-as-cto-rahul-chari-takes-expanded-cpto-role-126070801125_1.html"
+          "source_url": "https://www.business-standard.com/companies/news/phonepe-appoints-srijon-biswas-as-cto-rahul-chari-takes-expanded-cpto-role-126070801125_1.html",
+          "kind": "leader_change"
         }
       ]
     },
@@ -80,7 +81,8 @@
         {
           "summary": "Launched Paytm Intelligence (Pi), agentic AI for banks and insurers",
           "date": "Sep 2026",
-          "source_url": "https://www.convergence-now.com/fintech/paytm-launches-pi-to-bring-agentic-ai-to-banks-and-insurers/"
+          "source_url": "https://www.convergence-now.com/fintech/paytm-launches-pi-to-bring-agentic-ai-to-banks-and-insurers/",
+          "kind": "builds_own_ai"
         }
       ]
     },
@@ -114,12 +116,14 @@
         {
           "summary": "New digital leadership: previous Deputy MD & Head of Digital Banking relieved as contract concluded",
           "date": "2 Mar 2026",
-          "source_url": "https://www.psuconnect.in/bank-news/sbis-deputy-md-head-of-digital-banking-nitin-chugh-relieved-as-contract-concludes"
+          "source_url": "https://www.psuconnect.in/bank-news/sbis-deputy-md-head-of-digital-banking-nitin-chugh-relieved-as-contract-concludes",
+          "kind": "leader_change"
         },
         {
           "summary": "YONO 2.0 launched (mobile + internet banking in one app), target of 20 crore users in two years",
           "date": "15 Dec 2025",
-          "source_url": "https://www.theweek.in/wire-updates/business/2025/12/14/dcm18-biz-sbi-yono.html"
+          "source_url": "https://www.theweek.in/wire-updates/business/2025/12/14/dcm18-biz-sbi-yono.html",
+          "kind": "growth_target"
         }
       ]
     },
@@ -167,12 +171,14 @@
         {
           "summary": "WhatsApp banking passed 1 crore monthly active users using AI bots plus human agents",
           "date": "May 2026",
-          "source_url": "https://www.sector360.in/hdfc-bank-whatsapp-chat-banking-crosses-1-crore-unique-monthly-active-users-milestone/"
+          "source_url": "https://www.sector360.in/hdfc-bank-whatsapp-chat-banking-crosses-1-crore-unique-monthly-active-users-milestone/",
+          "kind": "ai_for_customers"
         },
         {
           "summary": "Mobile app and NetBanking rewrite described in the 2025-26 annual report",
           "date": "FY2025-26",
-          "source_url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/annual-reports/2025-26/reports/HDFC_Bank_IR26.pdf"
+          "source_url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/annual-reports/2025-26/reports/HDFC_Bank_IR26.pdf",
+          "kind": "growth_target"
         }
       ]
     },
@@ -200,7 +206,8 @@
         {
           "summary": "Leadership transition: previous Head of Digital Channels & Partnerships left the role",
           "date": "5 Oct 2026",
-          "source_url": "https://www.tipranks.com/news/company-announcements/icici-bank-announces-leadership-transition-at-icici-life-insurance"
+          "source_url": "https://www.tipranks.com/news/company-announcements/icici-bank-announces-leadership-transition-at-icici-life-insurance",
+          "kind": "leader_change"
         }
       ],
       "notes": "No current public named contact. Previous Head of Digital Channels & Partnerships left on 5 Oct 2026."
@@ -227,7 +234,8 @@
         {
           "summary": "'FinAI' programme: voice bots drive about 17–18% of consumer personal-loan originations",
           "date": "Aug 2026",
-          "source_url": "https://www.medianama.com/2026/08/223-bajaj-finances-71-customer-service-2500-crores-disbursements/"
+          "source_url": "https://www.medianama.com/2026/08/223-bajaj-finances-71-customer-service-2500-crores-disbursements/",
+          "kind": "ai_for_customers"
         }
       ]
     },
@@ -283,7 +291,8 @@
         {
           "summary": "Launched GR-1 AI assistant in 20+ languages",
           "date": "Oct–Nov 2026",
-          "source_url": "https://bfsi.eletsonline.com/groww-ai-assistant-gr1/"
+          "source_url": "https://bfsi.eletsonline.com/groww-ai-assistant-gr1/",
+          "kind": "ai_for_customers"
         }
       ],
       "incumbent_vendor": "Ringg AI",
@@ -319,7 +328,8 @@
         {
           "summary": "New CTO hired to bring AI-led intelligence into critical systems",
           "date": "Jun 2026",
-          "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c7da3be9-1499-4905-9921-69ac21adfd8a.pdf"
+          "source_url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c7da3be9-1499-4905-9921-69ac21adfd8a.pdf",
+          "kind": "leader_with_mandate"
         }
       ]
     },

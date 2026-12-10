@@ -43,7 +43,8 @@ def build_shortlist(results: list[ScaleResult], accounts: list[Account],
         contact_text = (f"{cv.contact.name}, {cv.contact.title}" if cv.contact
                         else "No public contact found")
         score = score_account(r, cv.contact_points, contact_text, signal,
-                              routing.incumbent_penalty, routing.incumbent_vendor, today)
+                              routing.incumbent_penalty, routing.incumbent_vendor, today,
+                              account.signals)
         q = Qualified(result=r, routing=routing, contact=cv, signal=signal, score=score)
         if routing.route == NEW_LOGO:
             priorities = priority_list(cv.contact, account.signals)

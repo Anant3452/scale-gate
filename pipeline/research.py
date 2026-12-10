@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from config import ICP_SEGMENTS
 from integrations import gemini, tavily
+from pipeline.scoring import SIGNAL_KINDS
 from integrations.common import IntegrationError
 from integrations.stores import store_lookup
 from models import Account, AppIntel, Contact, ScaleEvidence, Signal, clean_account
@@ -48,7 +49,11 @@ Find, for the company named by the user:
    band (a ceiling only); third-party modelled estimates; review counts.
 2. Its Google Play install band, with the Play Store URL.
 3. Named leaders in digital, product, customer experience, payments, lending or collections roles.
-4. Buying signals: AI, customer-experience or collections initiatives, or new digital leaders.
+4. Buying signals that show a NEED for AI agents that talk to customers, strongest first:
+   AI assistants / chatbots / voice bots for customers; collections or call-centre automation;
+   regulator or public pressure on customer service; stated user-growth targets or app relaunches;
+   new digital/CX/collections leaders WITH a stated mandate. A leadership change alone is weak:
+   include it only if nothing stronger exists.
 
 HARD RULES (breaking any of them makes the output useless):
 - Never invent a number, company, person, title or URL. Every item needs the URL you found it at.
@@ -60,7 +65,9 @@ HARD RULES (breaking any of them makes the output useless):
 - quote: under 15 words copied from the source.
 - Write dates as "Mon YYYY" or "DD Mon YYYY" (e.g. "Nov 2026"), the date the source gives.
 - Signal summaries state only what the source says, in one sentence. No interpretation or
-  opinions ("this suggests...", "likely...").
+  opinions ("this suggests...", "likely..."). Give each signal a kind from: <<SIGNALS>>
+  (builds_own_ai = the company sells AI agents to others; leader_change = a hire or exit with no
+  stated mandate), and a quote of under 15 words from the source that shows it.
 - segment must be one of: <<SEGMENTS>>.
 
 Reply with ONE JSON object and nothing else, in this shape:
@@ -71,7 +78,7 @@ Reply with ONE JSON object and nothing else, in this shape:
       "source_type": "<<SOURCES>>", "covers_whole_base": true, "quote": ""}],
   "play_install_band": "", "play_band_source_url": "",
   "contacts": [{"name": "", "title": "", "source_url": "", "date": ""}],
-  "signals": [{"summary": "", "date": "", "source_url": ""}],
+  "signals": [{"summary": "", "date": "", "source_url": "", "kind": "<<SIGNAL1>>", "quote": ""}],
   "notes": ""
 }"""
 
@@ -80,7 +87,9 @@ def build_system_prompt() -> str:
     return (SYSTEM_PROMPT.replace("<<TODAY>>", datetime.now().strftime("%d %b %Y"))
             .replace("<<SEGMENTS>>", ", ".join(ICP_SEGMENTS))
             .replace("<<KINDS>>", "|".join(METRIC_KINDS))
-            .replace("<<SOURCES>>", "|".join(SOURCE_TYPES)))
+            .replace("<<SOURCES>>", "|".join(SOURCE_TYPES))
+            .replace("<<SIGNALS>>", ", ".join(SIGNAL_KINDS))
+            .replace("<<SIGNAL1>>", "|".join(SIGNAL_KINDS)))
 
 
 class ResearchError(Exception):
@@ -233,7 +242,10 @@ def build_account(data: dict, searched_urls: set[str], company: str) -> tuple[Ac
         if url and not seen(url):
             dropped.append(f"{company}: signal dropped (URL not in search results)")
             continue
-        signals.append(Signal(summary=str(s["summary"]), date=str(s.get("date", "")), source_url=url))
+        kind = str(s.get("kind", "")).strip()
+        signals.append(Signal(summary=str(s["summary"]), date=str(s.get("date", "")), source_url=url,
+                              kind=kind if kind in SIGNAL_KINDS else "",
+                              quote=str(s.get("quote", ""))[:200]))
 
     band, band_src = raw.play_install_band, raw.play_band_source_url
     if band and band_src and not seen(band_src):

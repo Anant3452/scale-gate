@@ -12,7 +12,7 @@ from typing import Optional
 
 from models import Contact, ScaleEvidence, Signal
 from pipeline.scale import fmt_users
-from pipeline.scoring import is_departure_only, signal_month
+from pipeline.scoring import is_departure_only, signal_kind, signal_month, signal_strength
 
 DRAFT_BANNER = "DRAFT — not sent. Requires human review."
 REVIEW_STATUSES = ["Pending human review", "Approved", "Rejected"]
@@ -52,11 +52,14 @@ def pick_anchor(signals: list[Signal], evidence: list[ScaleEvidence]) -> tuple[s
     Prefer a company initiative (most recent first). People moves are a weaker opener
     (and departures are never used). Fall back to the company's own dated scale figure.
     """
-    initiatives = [s for s in signals if not any(w in s.summary.lower() for w in PEOPLE_WORDS)]
-    arrivals = [s for s in signals if s not in initiatives and not is_departure_only(s)]
+    rank = {"Strong": 3, "Medium": 2}
+    usable = [s for s in signals if not is_departure_only(s) and signal_kind(s) != "builds_own_ai"]
+    initiatives = [s for s in usable if not any(w in s.summary.lower() for w in PEOPLE_WORDS)]
+    arrivals = [s for s in usable if s not in initiatives]
     for group in (initiatives, arrivals):
         if group:
-            s = max(group, key=lambda x: signal_month(x.date) or (0, 0))
+            s = max(group, key=lambda x: (rank.get(signal_strength(x)[0], 1),
+                                          signal_month(x.date) or (0, 0)))
             return s.date, s.summary
     figures = [e for e in evidence if e.value is not None]
     if figures:

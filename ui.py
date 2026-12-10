@@ -77,6 +77,10 @@ BASE = """
 .stApp .sg-grad { background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
   -webkit-background-clip: text; background-clip: text; color: transparent !important;
   -webkit-text-fill-color: transparent; }
+.sg-tier { display: inline-block; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.02em;
+  padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid currentColor; margin-right: 0.5rem; }
+.sg-tier-strong { color: var(--pass); } .sg-tier-medium { color: var(--s3); } .sg-tier-weak { color: var(--muted); }
+.sg-tier-label { font-size: 0.85rem; color: var(--muted); }
 .sg-score { border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; margin: 0.6rem 0 1rem 0;
   background: var(--surface); }
 .sg-score-h { font-weight: 650; font-size: 1.05rem; color: var(--text); margin-bottom: 0.6rem; }
@@ -396,6 +400,11 @@ def score_donut(total, factors):
         f'<b class="neg">{p}</b><span class="ev">{_esc(ev)}</span></li>' for n, p, ev in adjust)
     st.markdown(f'<div class="sg-score"><div class="sg-score-h">Fit score</div>'
                 f'<div class="sg-score-b">{svg}<ul>{rows}</ul></div></div>', unsafe_allow_html=True)
+
+
+def signal_tier(tier, label):
+    st.markdown(f'<span class="sg-tier sg-tier-{tier.lower()}">{_esc(tier)}</span>'
+                f'<span class="sg-tier-label">{_esc(label)}</span>', unsafe_allow_html=True)
 
 
 def chips_label(text):
