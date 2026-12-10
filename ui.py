@@ -267,6 +267,11 @@ BASE = """
 .stApp .sg-h { font-size: 1.35rem !important; font-weight: 650; letter-spacing: -0.025em; margin: 2.2rem 0 0.6rem 0;
   color: var(--text) !important; }
 
+/* Theme switch reveal (Magic UI AnimatedThemeToggler): the browser cross-fade is replaced
+   by a clip-path circle animated from script. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.st-key-theme_vt { display: none !important; }
+
 /* Footer */
 .stApp .sg-footer, .stApp .sg-footer * { color: var(--faint) !important; font-size: 0.78rem !important; }
 .sg-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem;
@@ -400,3 +405,52 @@ def heading(before, accent=""):
     grad = f' <span class="sg-grad">{_esc(accent)}</span>' if accent else ""
     st.markdown(f'<p class="sg-h">{_esc(before)}{grad}</p>', unsafe_allow_html=True)
 
+
+
+# Ported from Magic UI's AnimatedThemeToggler (circle variant, 400 ms, ease-in-out).
+# Streamlit switches themes on the server, so the update callback waits until the new
+# background colour is actually applied (max 3 s) before the browser takes the new snapshot.
+THEME_REVEAL_JS = """
+<script>
+(function () {
+  const P = window.parent, D = P.document;
+  if (P.__sgThemeReveal) return;
+  P.__sgThemeReveal = true;
+  const bg = () => { const a = D.querySelector('.stApp'); return a ? P.getComputedStyle(a).backgroundColor : ''; };
+  D.addEventListener('click', function (e) {
+    const btn = e.target.closest && e.target.closest('.st-key-theme_btn button');
+    if (!btn || typeof D.startViewTransition !== 'function') return;
+    if (D.documentElement.dataset.sgThemeVt === 'active') return;
+    if (P.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = P.innerWidth, H = P.innerHeight, r = btn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const maxR = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
+    const at = (x / W * 100) + '% ' + (y / H * 100) + '%';
+    const radius = (maxR / (Math.hypot(W, H) / Math.SQRT2) * 100) + '%';
+    const clipPath = ['circle(0% at ' + at + ')', 'circle(' + radius + ' at ' + at + ')'];
+    const before = bg();
+    D.documentElement.dataset.sgThemeVt = 'active';
+    const t = D.startViewTransition(() => new Promise((done) => {
+      const start = performance.now();
+      (function wait() {
+        if (bg() !== before || performance.now() - start > 3000) done();
+        else setTimeout(wait, 30);
+      })();
+    }));
+    t.ready.then(() => {
+      D.documentElement.animate({ clipPath: clipPath }, {
+        duration: 400, easing: 'ease-in-out', fill: 'forwards',
+        pseudoElement: '::view-transition-new(root)' });
+    }).catch(() => {});
+    t.finished.finally(() => { delete D.documentElement.dataset.sgThemeVt; }).catch(() => {});
+  }, true);
+})();
+</script>
+"""
+
+
+def theme_reveal():
+    """Installs the circular reveal once per page; the host element is hidden."""
+    import streamlit.components.v1 as components
+    with st.container(key="theme_vt"):
+        components.html(THEME_REVEAL_JS, height=0)

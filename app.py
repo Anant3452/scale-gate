@@ -68,6 +68,7 @@ with theme_col:
     st.button("", icon=":material/light_mode:" if dark_on else ":material/dark_mode:",
               on_click=_toggle_dark, key="theme_btn", type="tertiary",
               help="Switch between light and dark mode")
+ui.theme_reveal()
 
 ui.hero(
     "Find the apps big enough to", "matter.",
