@@ -60,6 +60,9 @@ def _bar_typed():
 
 st.session_state.setdefault("bar", DEFAULT_SCALE_BAR)
 st.session_state.setdefault("bar_preset", "5M")
+st.session_state.setdefault("live_accounts", {})
+st.session_state.setdefault("live_logs", {})
+st.session_state.setdefault("live_errors", {})
 
 brand_col, theme_col = st.columns([12, 0.5], vertical_alignment="center")
 with brand_col:
@@ -79,7 +82,41 @@ ui.hero(
     badge="BFSI scale qualifier · data checked Dec 2026",
 )
 
+def _add_company():
+    """Search-bar submit: a seed company is re-selected; any other is researched (cache first)."""
+    name = st.session_state.get("add_name", "").strip()
+    st.session_state["add_name"] = ""
+    st.session_state["add_msg"] = None
+    if not name:
+        return
+    seed_hit = next((n for n in seed_names if n.lower() == name.lower()), None)
+    if seed_hit:
+        picked = st.session_state.get("companies", list(seed_names))
+        if seed_hit not in picked:
+            st.session_state["companies"] = picked + [seed_hit]
+        st.session_state["add_msg"] = ("info", f"{seed_hit} is in the sample list and is selected.")
+        return
+    try:
+        with st.spinner(f"Researching {name}… (up to a minute or two)"):
+            acc, dropped, origin = research_company(name)
+    except ResearchError as e:
+        st.session_state["live_errors"][name] = str(e)
+        st.session_state["add_msg"] = ("error", f"{name}: {e}")
+        return
+    st.session_state["live_accounts"][acc.company] = acc.model_dump()
+    st.session_state["live_logs"][acc.company] = (origin, dropped)
+    st.session_state["live_errors"].pop(name, None)
+    st.session_state["add_msg"] = ("success", f"Added {acc.company} from {origin}: "
+                                   f"{len(acc.scale_evidence)} sourced figure(s).")
+
+
 with st.container(key="control_card"):
+    st.text_input("Add a company", key="add_name", icon=":material/search:",
+                  placeholder="Search a company to add, e.g. Kotak Mahindra Bank, then press Enter",
+                  label_visibility="collapsed", on_change=_add_company)
+    if st.session_state.get("add_msg"):
+        kind, text = st.session_state["add_msg"]
+        getattr(st, kind)(text)
     bar_col, mode_col, filter_col = st.columns([3, 2, 3], vertical_alignment="bottom")
     with bar_col:
         bar = st.number_input(
@@ -89,18 +126,26 @@ with st.container(key="control_card"):
         )
     with mode_col:
         mode = st.segmented_control("Mode", ["Seed", "Live"], default="Seed", key="mode",
-                                    help="Seed: 12 pre-researched companies, works offline. "
-                                         "Live: research new companies with web search.") or "Seed"
+                                    help="Seed: works offline with the sample list. Live: shows the research "
+                                         "log and lets you add several companies at once. "
+                                         "Companies added with the search bar count in both.") or "Seed"
     with filter_col:
         seg_n = len(st.session_state.get("segments", ICP_SEGMENTS))
-        comp_n = len(st.session_state.get("companies", seed_names))
+        comp_n = (len(st.session_state.get("companies", seed_names))
+                  + len(st.session_state.get("live_accounts", {})))
         seg_txt = "" if seg_n == len(ICP_SEGMENTS) else f" · {seg_n} segments"
         with st.popover(f"Filters · {comp_n} companies{seg_txt}", icon=":material/tune:",
                         width="stretch"):
             segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS,
                                       key="segments")
-            companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names,
-                                       key="companies")
+            companies = st.multiselect("Sample companies (pre-researched)", seed_names,
+                                       default=seed_names, key="companies")
+            added = list(st.session_state.get("live_accounts", {}))
+            if added:
+                keep = st.multiselect("Companies you added", added, default=added)
+                for gone in set(added) - set(keep):
+                    st.session_state["live_accounts"].pop(gone, None)
+                    st.session_state["live_logs"].pop(gone, None)
             bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
             top_n, rank_chart_id = 25, "topselling_free"
             if bar_type != "MAU":
@@ -125,9 +170,6 @@ with st.container(key="results"):
 # ---------------------------------------------------------------------------
 # Live research (runs before the gate, so new companies are checked straight away)
 # ---------------------------------------------------------------------------
-st.session_state.setdefault("live_accounts", {})
-st.session_state.setdefault("live_logs", {})
-st.session_state.setdefault("live_errors", {})
 
 
 def live_research_panel():
@@ -201,12 +243,11 @@ def source_status():
 # ---------------------------------------------------------------------------
 chosen = [a for a in seed_accounts if a.company in companies]
 live_names = set()
-if mode.startswith("Live"):
-    for data in st.session_state.get("live_accounts", {}).values():
-        acc = Account(**data)
-        if acc.company not in {a.company for a in chosen}:
-            chosen.append(acc)
-            live_names.add(acc.company)
+for data in st.session_state["live_accounts"].values():   # added via the search bar; both modes
+    acc = Account(**data)
+    if acc.company not in {a.company for a in chosen}:
+        chosen.append(acc)
+        live_names.add(acc.company)
 results = run_gate(chosen, bar, segments)  # runs on load; updates when any input changes
 rank_mode = bar_type != "MAU"
 rank_problem = ""
