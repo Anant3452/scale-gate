@@ -17,7 +17,7 @@ from pipeline.shortlist import build_shortlist
 from pipeline.scale import PROXY_RANK, fmt_users, run_gate
 import charts
 import integrations
-from integrations import hunter, serpapi
+from integrations import gemini, hunter, serpapi
 from integrations.common import IntegrationError
 import ui
 
@@ -179,9 +179,9 @@ def live_research_panel():
     st.caption(f"Each new company is researched by Claude ({MODEL}) with web search. "
                "Python then drops anything without a source URL, any URL the search did not "
                "return, and any number without a date. Results are cached in data/cache/.")
-    if not has_api_key():
-        st.warning("No API key found, so only companies already in data/cache/ can be loaded. "
-                   "To research new ones, copy .env.example to .env, add your ANTHROPIC_API_KEY "
+    if not has_api_key() and not gemini.available():
+        st.warning("No Claude or Gemini key found, so only companies already in data/cache/ can "
+                   "be loaded. Add ANTHROPIC_API_KEY (or TAVILY_API_KEY + GEMINI_API_KEY) to .env "
                    "and restart the app. Seed mode works without a key.")
     if names:
         refresh = st.checkbox("Search again (ignore cached results)")

@@ -418,3 +418,13 @@ def test_old_live_contact_is_flagged():
                           "source_url": "https://a.example/x", "date": "2023-07-27"}]}
     acc, _ = research.build_account(data, {"a.example/x"}, "Old Co")
     assert "role may have changed" in acc.contacts[0].note
+
+
+def test_money_figures_are_never_user_counts():
+    assert research.is_money_figure("Mobile Banking monthly volume", "volume has surpassed H 24,000 Crore", "users")
+    assert research.is_money_figure("Customers", "₹ 1,000 crore disbursed", "users")
+    assert research.is_money_figure("Deposits", "", "users")
+    assert research.is_money_figure("Active users", "", "INR")
+    assert not research.is_money_figure("Customers", "11,000,000+ Customers", "users")
+    assert not research.is_money_figure("Monthly transacting users", "over 2 crore users", "users")
+    assert not research.is_money_figure("NSE active clients", "1.2 crore active clients", "users")

@@ -1,0 +1,102 @@
+{
+  "company": "Federal Bank",
+  "researched_at": "2026-12-10T17:30",
+  "model": "claude-sonnet-5-5",
+  "searched_urls": [
+    "app.sensortower.com/overview/com.fedmobile?country=in",
+    "bankingnewsai.com/banks/federal-bank",
+    "bfsi.eletsonline.com/federal-bank-ai-interviews",
+    "bfsi.eletsonline.com/greylabs-ai-partners-with-federal-bank-to-deploy-voice-ai-across-customer-interactions",
+    "docs.cloud.google.com/customers/federal-bank",
+    "dtnext.in/news/business/federal-bank-launches-aipowered-virtual-assistant-for-customers",
+    "federal.bank.in/annual-report-fy2023/assets/pdfs/complete_narrative_report_23.pdf",
+    "federal.bank.in/annual-report-fy2023/thriving-digital-edge.html",
+    "federal.bank.in/annual-report-fy2024",
+    "federal.bank.in/annual-report-fy2024/assets/pdf/federalbank-ar%202024_single%20page-statutory%20reports.pdf",
+    "federal.bank.in/key-personnel",
+    "federalbank.co.in/annual-report-2020-21",
+    "federalbank.co.in/annual-report-fy2024/technology-initiatives.html",
+    "financialexpressb2b.com/futech/interviews/federal-bank-reimagines-loan-journeys-bets-on-ai-cbdc-to-drive-next-phase-of-digital-banking-12032591",
+    "linkedin.com/jobs/chief-digital-officer-bank-jobs",
+    "rocketreach.co/indraneel-pandit-email_42730289",
+    "smestreet.in/technology/federal-bank-implements-ai-for-enhanced-customer-experience-4240736",
+    "youtube.com/watch?v=x0dwlsptkcs"
+  ],
+  "data": {
+    "company": "Federal Bank",
+    "segment": "Bank",
+    "app_name": "FedMobile",
+    "scale_evidence": [
+      {
+        "metric_name": "Mobile Banking monthly volume",
+        "metric_kind": "other",
+        "value": 240000000000,
+        "unit": "users",
+        "date": "31 Mar 2024",
+        "period": "March 2024",
+        "source_url": "https://www.federal.bank.in/annual-report-FY2024/assets/pdf/FederalBank-AR%202024_Single%20page-Statutory%20Reports.pdf",
+        "source_type": "filing",
+        "covers_whole_base": true,
+        "quote": "Mobile Banking monthly volume of your Bank has surpassed H 24,000 Crore as of March 31, 2024."
+      },
+      {
+        "metric_name": "Customers",
+        "metric_kind": "active_users",
+        "value": 11000000,
+        "unit": "users",
+        "date": "Mar 2021",
+        "period": "FY 2020-21",
+        "source_url": "https://www.federalbank.co.in/annual-report-2020-21",
+        "source_type": "filing",
+        "covers_whole_base": true,
+        "quote": "11,000,000+ Customers"
+      }
+    ],
+    "play_install_band": "",
+    "play_band_source_url": "",
+    "contacts": [
+      {
+        "name": "Indraneel Ajitkumar Pandit",
+        "title": "Chief Digital Officer",
+        "source_url": "https://federal.bank.in/key-personnel",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Sumoth C",
+        "title": "Vice President & Head-Digital",
+        "source_url": "https://www.youtube.com/watch?v=X0DWlsPTkCs",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "Jithesh PV",
+        "title": "Vice President and Head of Digital",
+        "source_url": "https://docs.cloud.google.com/customers/federal-bank",
+        "date": "Dec 2026"
+      },
+      {
+        "name": "M V S Murthy",
+        "title": "Chief Marketing Officer",
+        "source_url": "https://smestreet.in/technology/federal-bank-implements-ai-for-enhanced-customer-experience-4240736",
+        "date": "Dec 2026"
+      }
+    ],
+    "signals": [
+      {
+        "summary": "To sustain digital momentum, Federal Bank is continuously enhancing its digital prowess through AI and Machine Learning for personalised customer experiences and quicker decision-making.",
+        "date": "Mar 2024",
+        "source_url": "https://www.federal.bank.in/annual-report-FY2024"
+      },
+      {
+        "summary": "Federal Bank partnered with GreyLabs AI to bring Voice AI into everyday customer interactions spanning collections, card activation, and EMI conversion.",
+        "date": "Oct 2026",
+        "source_url": "https://bfsi.eletsonline.com/federal-bank-ai-interviews"
+      },
+      {
+        "summary": "Institutional investor material names agentic AI as part of the bank's technology-led transformation alongside customer analytics and CRM.",
+        "date": "Sep 2026",
+        "source_url": "https://www.bankingnewsai.com/banks/federal-bank"
+      }
+    ],
+    "notes": "Annual report mobile banking volume figures are stated in INR Crores (converted to numeric scale value for standard format)."
+  }
+}

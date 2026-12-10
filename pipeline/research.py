@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
 
 from config import ICP_SEGMENTS
-from integrations import tavily
+from integrations import gemini, tavily
 from integrations.common import IntegrationError
 from integrations.stores import store_lookup
 from models import Account, AppIntel, Contact, ScaleEvidence, Signal, clean_account
@@ -163,6 +163,17 @@ def _says_mau(name: str) -> bool:
     return bool(re.search(r"\bMAU\b", name)) or "monthly active" in name.lower()
 
 
+MONEY_WORDS = re.compile(r"\b(volume|value|amount|aum|deposits?|advances|disburs\w*|loan book|"
+                         r"revenue|profit|gmv|tpv|premiums?)\b", re.I)
+MONEY_SIGNS = re.compile(r"(₹|\bRs\.?\s?\d|\bINR\b|\bUSD\b|\$\s?\d|\bH\s\d)")  # "H 24,000": rupee glyph in PDFs
+
+
+def is_money_figure(metric_name: str, quote: str, unit: str) -> bool:
+    """A transaction, balance or revenue figure is not a user count, whatever the model labelled it."""
+    return (bool(MONEY_WORDS.search(metric_name or "")) or bool(MONEY_SIGNS.search(quote or ""))
+            or (unit or "users").strip().lower() not in ("users", "user", "customers", "clients", ""))
+
+
 def build_account(data: dict, searched_urls: set[str], company: str) -> tuple[Account, list[str]]:
     """Turn the model's JSON into a validated Account. Returns (account, dropped-items log)."""
     try:
@@ -181,6 +192,9 @@ def build_account(data: dict, searched_urls: set[str], company: str) -> tuple[Ac
     for e in raw.scale_evidence:
         if e.source_url and not seen(e.source_url):
             dropped.append(f"{company}: evidence '{e.metric_name}' dropped (URL not in search results)")
+            continue
+        if is_money_figure(e.metric_name, e.quote, e.unit):
+            dropped.append(f"{company}: evidence '{e.metric_name}' dropped (a money figure, not users)")
             continue
         kind = e.metric_kind if e.metric_kind in METRIC_KINDS else "other"
         if kind == "mau" and not _says_mau(e.metric_name):
@@ -296,7 +310,7 @@ def _call_claude(client, company: str) -> tuple[str, set[str]]:
             extra = {"container": container} if container else {}
             response = client.beta.messages.create(messages=messages, **params, **extra)
     except anthropic.AuthenticationError:
-        raise ResearchError("The API key in .env was rejected. Check it and restart the app.")
+        raise SearchFailed("The Claude API key in .env was rejected.")
     except anthropic.PermissionDeniedError:
         raise SearchFailed("This API key is not allowed to use web search. Enable it in the Claude Console.")
     except anthropic.RateLimitError:
@@ -323,14 +337,29 @@ def format_results(results: list[dict]) -> str:
     return "\n\n".join(lines)
 
 
+NO_WEB = ("You have no web access: use ONLY the search results the user supplies, "
+          "and only their URLs.")
+
+
+def results_prompt(company: str, results: list[dict]) -> str:
+    return (f"Research this company: {company}\n\nSearch results (from Tavily):\n\n"
+            f"{format_results(results)}")
+
+
+def _call_gemini_with_results(company: str, results: list[dict]) -> str:
+    """Fallback: Gemini reads Tavily results (no web access). Same prompt and rules as Claude."""
+    prompt = build_system_prompt().replace("Use web search.", NO_WEB) + "\n\n" + results_prompt(company, results)
+    try:
+        return gemini.generate(prompt)
+    except IntegrationError as e:
+        raise ResearchError(f"Fallback research failed. {e}")
+
+
 def _call_claude_with_results(client, company: str, results: list[dict]) -> str:
     """Fallback: Claude reads Tavily results, with no web access of its own."""
     import anthropic
-    system = build_system_prompt().replace(
-        "Use web search.", "You have no web access: use ONLY the search results the user supplies, "
-                           "and only their URLs.")
-    content = (f"Research this company: {company}\n\nSearch results (from Tavily):\n\n"
-               f"{format_results(results)}")
+    system = build_system_prompt().replace("Use web search.", NO_WEB)
+    content = results_prompt(company, results)
     try:
         response = client.messages.create(model=MODEL, max_tokens=8000, system=system,
                                           output_config={"effort": "medium"},
@@ -342,7 +371,7 @@ def _call_claude_with_results(client, company: str, results: list[dict]) -> str:
     return "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
 
 
-def tavily_research(client, company: str) -> tuple[str, set[str]]:
+def tavily_results(company: str) -> tuple[list[dict], set[str]]:
     results, seen = [], set()
     for q in tavily.research_queries(company):
         for r in tavily.search(q):
@@ -351,6 +380,12 @@ def tavily_research(client, company: str) -> tuple[str, set[str]]:
                 results.append(r)
     if not results:
         raise ResearchError("Tavily found no pages for this company either.")
+    return results, seen
+
+
+def tavily_research(client, company: str) -> tuple[str, set[str]]:
+    """Tavily search, read by Claude."""
+    results, seen = tavily_results(company)
     return _call_claude_with_results(client, company, results), seen
 
 
@@ -371,6 +406,26 @@ def enrich_from_stores(account: Account) -> Account:
     return account.model_copy(update=update)
 
 
+def _fallback(client, company: str, first: SearchFailed) -> tuple[str, set[str], str]:
+    """Claude's web search failed: Tavily finds pages, then Gemini (or Claude) reads them."""
+    if not tavily.available():
+        raise ResearchError(f"{first} Add TAVILY_API_KEY to .env to enable the fallback search.")
+    try:
+        results, urls = tavily_results(company)
+    except IntegrationError as e:
+        raise ResearchError(f"{first} Fallback search: {e}")
+    claude_rejected = "rejected" in str(first) or "No Claude API key" in str(first)
+    if gemini.available():
+        try:
+            return _call_gemini_with_results(company, results), urls, "Tavily search + Gemini (fallback)"
+        except ResearchError as e:
+            if claude_rejected or client is None:
+                raise ResearchError(f"{first} {e}")
+    elif claude_rejected or client is None:
+        raise ResearchError(f"{first} Add GEMINI_API_KEY to .env, or fix the Claude key.")
+    return _call_claude_with_results(client, company, results), urls, "Tavily search (fallback)"
+
+
 def research_company(company: str, refresh: bool = False, client=None) -> tuple[Account, list[str], str]:
     """
     Research one company. Returns (account, dropped-items log, where it came from).
@@ -384,18 +439,15 @@ def research_company(company: str, refresh: bool = False, client=None) -> tuple[
         account, dropped = build_account(cached["data"], set(cached.get("searched_urls", [])), company)
         return enrich_from_stores(account), dropped, f"cache ({cached['researched_at']})"
 
-    client = client or get_client()
     origin = "live web search"
+    claude_ok = has_api_key() or client is not None
     try:
+        if not claude_ok:
+            raise SearchFailed("No Claude API key in .env.")
+        client = client or get_client()
         text, urls = _call_claude(client, company)
     except SearchFailed as first:
-        if not tavily.available():
-            raise ResearchError(f"{first} (Add TAVILY_API_KEY to .env to enable the fallback search.)")
-        try:
-            text, urls = tavily_research(client, company)
-        except IntegrationError as e:
-            raise ResearchError(f"{first} Fallback: {e}")
-        origin = "Tavily search (fallback)"
+        text, urls, origin = _fallback(client, company, first)
     data = extract_json(text)
     save_cache(company, data, urls)
     account, dropped = build_account(data, urls, company)

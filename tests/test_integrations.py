@@ -216,3 +216,69 @@ def test_serpapi_error_and_empty_chart(monkeypatch):
     monkeypatch.setattr(serpapi, "http_json", lambda *a, **k: {"organic_results": []})
     with pytest.raises(IntegrationError, match="no chart"):
         serpapi.top_chart(chart="topgrossing")
+
+
+# --- Gemini: reads Tavily results when Claude is unavailable ---------------------
+from integrations import gemini                       # noqa: E402
+
+GEM_REPLY = ('{"company": "Test Bank", "segment": "Bank", "scale_evidence": ['
+             '{"metric_name": "MAU", "metric_kind": "mau", "value": 12000000, "date": "Mar 2026",'
+             ' "source_url": "https://testbank.example/ar", "source_type": "filing"},'
+             '{"metric_name": "MAU", "metric_kind": "mau", "value": 90000000, "date": "Mar 2026",'
+             ' "source_url": "https://invented.example/x", "source_type": "news"}]}')
+
+
+def _tavily_stub(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "test-not-real")
+    monkeypatch.setattr(research, "store_lookup", lambda c, a="": ([], []))
+    monkeypatch.setattr(tavily, "search", lambda q, max_results=6: [
+        {"title": "Annual report", "url": "https://testbank.example/ar", "content": "12M MAU", "published_date": ""}])
+
+
+def test_gemini_reads_tavily_when_claude_key_missing(monkeypatch, tmp_path):
+    _tavily_stub(monkeypatch)
+    monkeypatch.setattr(research, "CACHE_DIR", tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-real")
+    seen = {}
+    monkeypatch.setattr(gemini, "generate", lambda prompt: seen.setdefault("p", prompt) and GEM_REPLY)
+    acc, dropped, origin = research.research_company("Test Bank")
+    assert origin == "Tavily search + Gemini (fallback)"
+    assert [e.value for e in acc.scale_evidence] == [12000000]           # invented URL dropped
+    assert "no web access" in seen["p"] and "Never relabel" in seen["p"]   # same rules as Claude
+
+
+def test_rejected_claude_key_falls_back_to_gemini(monkeypatch, tmp_path):
+    _tavily_stub(monkeypatch)
+    monkeypatch.setattr(research, "CACHE_DIR", tmp_path)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-real")
+    monkeypatch.setattr(gemini, "generate", lambda prompt: GEM_REPLY)
+
+    def rejected(*a, **k):
+        raise research.SearchFailed("The Claude API key in .env was rejected.")
+    monkeypatch.setattr(research, "_call_claude", rejected)
+    _, _, origin = research.research_company("Test Bank", client=object())
+    assert origin == "Tavily search + Gemini (fallback)"
+
+
+def test_rejected_claude_key_without_gemini_is_clear(monkeypatch, tmp_path):
+    _tavily_stub(monkeypatch)
+    monkeypatch.setattr(research, "CACHE_DIR", tmp_path)
+
+    def rejected(*a, **k):
+        raise research.SearchFailed("The Claude API key in .env was rejected.")
+    monkeypatch.setattr(research, "_call_claude", rejected)
+    with pytest.raises(research.ResearchError, match="GEMINI_API_KEY"):
+        research.research_company("Test Bank", client=object())
+
+
+def test_gemini_output_text_and_cap(monkeypatch):
+    data = {"steps": [{"type": "thought"},
+                      {"type": "model_output", "content": [{"type": "text", "text": "{\"a\":"},
+                                                           {"type": "text", "text": " 1}"}]}]}
+    assert gemini.output_text(data) == '{"a": 1}'
+    with pytest.raises(IntegrationError, match="GEMINI_API_KEY"):
+        gemini.generate("x")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-real")
+    monkeypatch.setenv("GEMINI_MONTHLY_CAP", "0")
+    with pytest.raises(IntegrationError, match="allowance"):
+        gemini.generate("x")
