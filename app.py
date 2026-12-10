@@ -70,6 +70,7 @@ with theme_col:
               on_click=_toggle_dark, key="theme_btn", type="tertiary",
               help="Switch between light and dark mode")
 ui.theme_reveal()
+ui.dither()
 
 ui.hero(
     "Find the apps big enough to", "matter.",

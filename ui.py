@@ -5,6 +5,8 @@ Every colour is a token on :root, so dark mode only has to swap the tokens.
 Only styling lives here; no logic.
 """
 import html
+import json
+from pathlib import Path
 
 import streamlit as st
 
@@ -14,6 +16,7 @@ LIGHT = """
   --raised: #FFFFFF; --input: #FFFFFF;
   --pass: #1A7F37; --fail: #D1453B; --nodata: #A8A29E;
   --glow-1: rgba(109,74,255,0.20); --glow-2: rgba(56,189,248,0.16); --grad-a: #6D4AFF; --grad-b: #38BDF8;
+  --dither-low: #c4b5fd; --dither-mid: #7c3aed; --dither-high: #4c1d95;
   --frame: #E7E5E4; --mark: #C4C0BC; --shadow: 0 1px 2px rgba(28,25,23,0.05), 0 4px 16px rgba(28,25,23,0.05);
 """
 DARK = """
@@ -22,6 +25,7 @@ DARK = """
   --raised: #333333; --input: #161616;
   --pass: #3FB950; --fail: #F47067; --nodata: #78716C;
   --glow-1: rgba(124,92,255,0.38); --glow-2: rgba(56,189,248,0.22); --grad-a: #A08BFF; --grad-b: #7DD3FC;
+  --dither-low: #2e1065; --dither-mid: #8b5cf6; --dither-high: #ede9fe;
   --frame: #262626; --mark: #4A4A4A; --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
 """
 
@@ -53,6 +57,11 @@ BASE = """
 .sg-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 55% 60% at 50% 72%, var(--glow-1), transparent 70%),
               radial-gradient(ellipse 35% 40% at 62% 80%, var(--glow-2), transparent 70%); }
+/* Dither (Magic UI, horizon): a canvas behind the hero text; the CSS glow is the fallback */
+.sg-hero .sg-dither { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 7rem;
+  z-index: -1; pointer-events: none; image-rendering: pixelated; }   /* its own strip, under the text */
+.sg-hero.sg-has-dither::before { display: none; }
+.sg-hero.sg-has-dither { padding-bottom: 7.6rem; }
 .sg-plus { position: absolute; width: 21px; height: 21px; pointer-events: none; }
 .sg-plus::before, .sg-plus::after { content: ""; position: absolute; background: var(--mark); }
 .sg-plus::before { left: 10px; top: 0; width: 1px; height: 21px; }
@@ -270,7 +279,7 @@ BASE = """
 /* Theme switch reveal (Magic UI AnimatedThemeToggler): the browser cross-fade is replaced
    by a clip-path circle animated from script. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-.st-key-theme_vt { display: none !important; }
+.st-key-theme_vt, .st-key-dither_js { display: none !important; }
 
 /* Footer */
 .stApp .sg-footer, .stApp .sg-footer * { color: var(--faint) !important; font-size: 0.78rem !important; }
@@ -447,6 +456,18 @@ THEME_REVEAL_JS = """
 })();
 </script>
 """
+
+
+DITHER_JS = (Path(__file__).parent / "assets" / "dither.js").read_text()
+
+
+def dither():
+    """Installs the hero's Dither background once per page (a fixed local script, never user input)."""
+    loader = ("<script>const d = window.parent.document;"
+              "if (!window.parent.__sgDither) { const s = d.createElement('script');"
+              f"s.textContent = {json.dumps(DITHER_JS)}; d.head.appendChild(s); }}</script>")
+    with st.container(key="dither_js"):
+        st.iframe(loader, height=1)
 
 
 def theme_reveal():
