@@ -51,9 +51,11 @@ Find, for the company named by the user:
 3. Named leaders in digital, product, customer experience, payments, lending or collections roles.
 4. Buying signals that show a NEED for AI agents that talk to customers, strongest first:
    AI assistants / chatbots / voice bots for customers; collections or call-centre automation;
-   regulator or public pressure on customer service; stated user-growth targets or app relaunches;
-   new digital/CX/collections leaders WITH a stated mandate. A leadership change alone is weak:
-   include it only if nothing stronger exists.
+   regulator or public pressure on customer service (penalties, complaint data); job openings for
+   conversational AI, CX automation or collections; stated goals to cut service cost; partnerships
+   with AI or CX vendors; new product lines (lending, insurance, wealth, cards); growth targets,
+   app relaunches, IPOs or fundraises; new digital/CX/collections leaders WITH a stated mandate.
+   A leadership change alone is weak: include it only if nothing stronger exists.
 
 HARD RULES (breaking any of them makes the output useless):
 - Never invent a number, company, person, title or URL. Every item needs the URL you found it at.

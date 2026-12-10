@@ -443,7 +443,7 @@ with tab_export:
         st.write(f"{len(crm)} rows: qualified accounts first (ranked by score), then rejections with reasons. "
                  "Drafts are exported as text with their review status. Nothing is sent.")
         st.dataframe(crm.astype(str), hide_index=True, width="stretch")
-        c1, c2 = st.columns(2)
+        c1, c2, _ = st.columns([1, 1, 4])
         c1.download_button("Download CSV", to_csv(crm), "scale_gate_crm.csv", "text/csv")
         c2.download_button("Download XLSX", to_xlsx(crm), "scale_gate_crm.xlsx",
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

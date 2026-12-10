@@ -53,6 +53,20 @@
       ],
       "signals": [
         {
+          "summary": "PhonePe CTO Srijon Biswas said voice-agent costs have fallen to about one-sixth and some KYC and onboarding workflows no longer need human agents",
+          "date": "30 Sep 2026",
+          "source_url": "https://inc42.com/buzz/how-ai-is-helping-phonepe-improve-efficiency-cut-costs/",
+          "kind": "cost_to_serve",
+          "quote": "Biswas said voice agent costs have fallen to about one-sixth of their previous level."
+        },
+        {
+          "summary": "PhonePe has shifted customer support from call queues to AI voicebots and smart IVR, with AI tools assisting human agents",
+          "date": "25 Apr 2026",
+          "source_url": "https://indianstartupnews.com/isn-in-depth/how-phonepe-is-using-ai-to-scale-customer-support-with-one-agent-per-20-million-transactions-11764680",
+          "kind": "ai_for_customers",
+          "quote": "PhonePe has increasingly shifted from conventional call queues to AI Voicebots and Smart IVR systems"
+        },
+        {
           "summary": "New CTO appointed; Rahul Chari takes expanded Chief Product & Technology Officer role",
           "date": "Jul 2026",
           "source_url": "https://www.business-standard.com/companies/news/phonepe-appoints-srijon-biswas-as-cto-rahul-chari-takes-expanded-cpto-role-126070801125_1.html",
@@ -113,6 +127,13 @@
         }
       ],
       "signals": [
+        {
+          "summary": "SBI is recruiting a General Manager and Chief AI Officer among six AI leadership posts (Advertisement No. CRPD/SCO/2026-27/30)",
+          "date": "1 Nov 2026",
+          "source_url": "https://ministryofcyberaffairs.com/news/india-s-largest-bank-hires-a-chief-ai-officer-sbi-offers-up-to-rs-1-60-crore-for-six-ai-leadership-posts-e1b60178-030f-4e06-bdbc-28afc14b3efa",
+          "kind": "leader_with_mandate",
+          "quote": "State Bank of India, the country's largest bank, is recruiting a General Manager and Chief AI Officer"
+        },
         {
           "summary": "New digital leadership: previous Deputy MD & Head of Digital Banking relieved as contract concluded",
           "date": "2 Mar 2026",
@@ -288,6 +309,13 @@
         }
       ],
       "signals": [
+        {
+          "summary": "Groww has moved all its text-based customer support to AI and is expanding it to voice assistance",
+          "date": "30 Nov 2026",
+          "source_url": "https://www.financialstandard.com/companies/groww-moves-all-text-support-to-ai-widens-its-use-in-voice-and-research",
+          "kind": "ai_for_customers",
+          "quote": "Groww has moved all its text-based customer support to artificial intelligence (AI)"
+        },
         {
           "summary": "Launched GR-1 AI assistant in 20+ languages",
           "date": "Oct–Nov 2026",

@@ -261,15 +261,19 @@ def test_export_columns_and_status(shortlist):
     results_ = run_gate(acc, BAR)
     sl = build_shortlist(results_, acc, TODAY)
     df = build_crm_table(results_, sl)
-    assert list(df.columns) == CRM_COLUMNS
+    cols = [c for c in CRM_COLUMNS if c != "Category rank"]     # empty without the Top-N bar
+    assert list(df.columns) == cols
     assert len(df) == len(results_)
+    scores = [v for v in df["Fit score"] if v != ""]
+    assert scores and all(isinstance(v, int) for v in scores)   # whole numbers, not 71.0
+    assert "" not in set(df["Play install band"]) | set(df["DAU"])   # "No public data found"
     drafted = df[df["Draft outreach (not sent)"] != ""]
     assert set(drafted["Review status"]) == {"Pending human review"}
     # Metric names in the export are never relabelled as MAU.
     sib = df[df["Company"] == "South Indian Bank"].iloc[0]
     assert sib["Verdict"] == "NO DATA" and sib["Rejection reason"]
     back = pd.read_excel(__import__("io").BytesIO(to_xlsx(df)))
-    assert list(back.columns) == CRM_COLUMNS
+    assert list(back.columns) == cols
 
 
 def test_no_send_feature_exists():
@@ -461,3 +465,21 @@ def test_second_signal_backs_up_the_first():
     assert pts == 20 and "backed by" in text
     weak = Signal(summary="CFO appointed", date="Nov 2026", source_url="x")
     assert signal_points(weak, TODAY, [weak, mandate])[0] == 5   # a weak signal gets no bonus
+
+
+def test_title_that_names_the_area_is_a_mandate():
+    from pipeline.scoring import signal_kind
+    caio = Signal(summary="Bank is recruiting a Chief AI Officer", date="Nov 2026", source_url="x")
+    assert signal_kind(caio) == "leader_with_mandate"
+
+
+def test_signal_research_keeps_only_page_words_and_dates():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rs", "scripts/research_signals.py")
+    rs = importlib.util.module_from_spec(spec); spec.loader.exec_module(rs)
+    page = {"title": "PhonePe and AI", "published_date": "",
+            "content": "For users who reach out, AI Voicebots and Smart IVR aim to cut waiting time. Other text."}
+    assert rs.closest_sentence("AI Voicebots and Smart IVRs cut waiting", page["content"]).startswith("For users")
+    assert rs.closest_sentence("PhonePe raised a new fund", page["content"]) == ""   # not on the page
+    assert not rs.date_on_page("Apr 2026", page)                                     # Gemini's guess
+    assert rs.date_on_page("Apr 2026", page | {"published_date": "2026-04-25"})

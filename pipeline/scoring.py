@@ -5,8 +5,10 @@ Step 6: the 100-point fit score, for companies that PASS only.
   Scale confidence   High 10; Medium 6; Low 2
   DAU/MAU            >=40% = 10; 20-40% = 6; <20% = 3; unknown = 0
   Buying signal      By type, then age (see SIGNAL_KINDS):
-                       Strong  (AI for customers, collections automation, service pressure) 25
-                       Medium  (growth target or relaunch, new leader WITH a stated mandate) 15
+                       Strong  (AI for customers, collections automation, service pressure,
+                                hiring for AI/CX, cost-to-serve goal, AI/CX vendor partnership) 25
+                       Medium  (growth target / relaunch / IPO / fundraise, new product line,
+                                new leader WITH a stated mandate) 15
                        Weak    (leadership change alone, own competing AI, other news)        5
                      6-12 months old: x0.6. Older, or no month: 5. None: 0.
                      +5 (max 25) when a second Strong/Medium signal of another type, from the
@@ -43,7 +45,17 @@ SIGNAL_KINDS = {
                                "voice and chat agents take over first."),
     "service_pressure": ("Strong", 25, "Regulator or public pressure on customer service",
                          "Likely needs to answer more customers, faster, without adding headcount."),
-    "growth_target": ("Medium", 15, "Stated user-growth target or app relaunch",
+    "hiring_ai_cx": ("Strong", 25, "Hiring for conversational AI, CX automation or collections",
+                     "Likely building this capability now: budget is set and the team is forming."),
+    "cost_to_serve": ("Strong", 25, "Stated goal to cut service cost or automate support",
+                      "Likely measured on cost per customer, which AI agents lower directly."),
+    "ai_vendor_partnership": ("Strong", 25, "Partnership with an AI or CX vendor",
+                              "Likely has budget and intent for AI in customer conversations; check "
+                              "whether the vendor competes with RevRag."),
+    "new_product_line": ("Medium", 15, "New product line (lending, insurance, wealth, cards)",
+                         "Likely new customers to onboard and explain products to: a fit for "
+                         "AI agents that sell and service."),
+    "growth_target": ("Medium", 15, "Growth target, app relaunch, IPO or fundraise",
                       "Likely more customers to onboard and engage than human teams can cover."),
     "leader_with_mandate": ("Medium", 15, "New leader with a stated digital or AI mandate",
                             "Likely reviewing tools and vendors in their first year in the role."),
@@ -55,10 +67,13 @@ SIGNAL_KINDS = {
 }
 STRONG_EVIDENCE = re.compile(r"\b(ai|bots?|chatbots?|voice|assistant|agents?|agentic|genai|"
                              r"collections?|recovery|call[- ]?cent(?:re|er)|penalty|penalised|"
-                             r"penalized|complaints?|grievances?)\b", re.I)
+                             r"penalized|complaints?|grievances?|automat\w*|conversational|"
+                             r"cost[- ]to[- ]serve|machine learning|llm)\b", re.I)
 PEOPLE = re.compile(r"\b(appoint\w*|hired?|joins?|named|cto|cio|cdo|head of|chief|leadership|"
                     r"left|relieved|resign\w*|stepped down|exit\w*|takes)\b", re.I)
-MANDATE = re.compile(r"\b(to (bring|lead|drive|build|scale)|mandate|charged with|tasked)\b", re.I)
+MANDATE = re.compile(r"\b(to (bring|lead|drive|build|scale)|mandate|charged with|tasked|"
+                     r"chief ai officer|head of (ai|artificial intelligence|customer experience|cx|"
+                     r"collections))\b", re.I)   # a title that names the area states the mandate
 
 # A departure on its own is not "a new digital leader".
 DEPARTURE_WORDS = ["left", "relieved", "resigned", "stepped down", "exit"]
@@ -120,13 +135,25 @@ def classify(signal: Signal) -> str:
         if is_departure_only(signal):
             return "leader_change"
         return "leader_with_mandate" if MANDATE.search(t) and STRONG_EVIDENCE.search(t) else "leader_change"
+    if re.search(r"\b(hiring|hires for|job (post|opening)s?|recruit\w*|openings?)\b", low) \
+            and STRONG_EVIDENCE.search(t):
+        return "hiring_ai_cx"
+    if re.search(r"\b(partner\w*|ties up|tie-up|alliance|collaborat\w*)\b", low) and STRONG_EVIDENCE.search(t):
+        return "ai_vendor_partnership"
+    if re.search(r"\b(cost[- ]to[- ]serve|cost of service|cut (support|service) costs?|"
+                 r"reduce (support|service|operating) costs?|cost (savings|efficien\w*))\b", low):
+        return "cost_to_serve"
     if re.search(r"\b(collections?|recovery|call[- ]?cent(?:re|er))\b", low):
         return "collections_automation"
     if re.search(r"\b(penalt\w*|penalised|penalized|complaints?|grievances?|ombudsman)\b", low):
         return "service_pressure"
     if STRONG_EVIDENCE.search(t):
         return "ai_for_customers"
-    if re.search(r"\b(target|relaunch\w*|launched|rewrite|revamp\w*|2\.0|crore users)\b", low):
+    if re.search(r"\b(enters?|forays?|launch\w*|rolls? out|introduc\w*)\b.*\b(lending|loans?|"
+                 r"credit|insurance|wealth|mutual funds?|cards?|stockbroking|bnpl)\b", low):
+        return "new_product_line"
+    if re.search(r"\b(target|relaunch\w*|launched|rewrite|revamp\w*|2\.0|crore users|ipo|drhp|"
+                 r"raises?|raised|funding|fundraise|listing)\b", low):
         return "growth_target"
     return "other"
 
@@ -176,7 +203,8 @@ def signal_points(signal: Optional[Signal], today: date,
                and (months_ago(o.date, today) is not None and months_ago(o.date, today) <= 12)]
     if backers and tier != "Weak" and pts < 25:
         pts = min(25, pts + 5)
-        text += f"; +5, backed by: {signal_strength(backers[0])[1].lower()}"
+        lab = signal_strength(backers[0])[1]
+        text += f"; +5, backed by: {lab[0].lower()}{lab[1:]}"
     return pts, text
 
 

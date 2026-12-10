@@ -34,9 +34,9 @@ def _scale_cells(r: ScaleResult) -> dict:
     daus = [e for e in r.evidence if e.metric_kind == "dau"]
     return {
         "Company": r.company, "Segment": r.segment, "App": r.app_name,
-        "Play install band": r.play_install_band,
+        "Play install band": r.play_install_band or NO_DATA,
         "Scale metric name": metric, "Scale value": value,
-        "DAU": f"{fmt_users(daus[0].value)} ({daus[0].date})" if daus else "",
+        "DAU": f"{fmt_users(daus[0].value)} ({daus[0].date})" if daus else NO_DATA,
         "DAU/MAU": r.dau_mau_note,
         "Proxy type": PROXY_RANK[b.source_type][1] if b else
                       (PROXY_RANK["install_band"][1] if r.play_install_band else ""),
@@ -75,7 +75,7 @@ def build_crm_table(results: list[ScaleResult], shortlist: list[Qualified],
             "Contact source": c.source_url if c else "",
             "Contact email": email_cells(emails.get(q.result.company) if c else None)[0],
             "Email source": email_cells(emails.get(q.result.company) if c else None)[1],
-            "Buying signal": s.summary if s else "",
+            "Buying signal": s.summary if s else "No public buying signal found",
             "Signal date": s.date if s else "",
             "Signal source": s.source_url if s else "",
             "Signal strength": " · ".join(signal_strength(s)[:2]) if s else "",
@@ -88,8 +88,11 @@ def build_crm_table(results: list[ScaleResult], shortlist: list[Qualified],
         rows.append(row)
     for r in results:
         if r.status != "PASS":
-            rows.append(_scale_cells(r))
-    return pd.DataFrame(rows, columns=CRM_COLUMNS).astype(object).fillna("")
+            rows.append({c: "" for c in CRM_COLUMNS} | _scale_cells(r))   # blanks, not NaN: keeps scores whole
+    # Category rank is only filled when the Top-N bar is used (not shown in the UI): drop it if empty.
+    columns = [c for c in CRM_COLUMNS
+               if c != "Category rank" or any(row.get("Category rank") for row in rows)]
+    return pd.DataFrame(rows, columns=columns).astype(object).fillna("")
 
 
 def to_csv(df: pd.DataFrame) -> bytes:

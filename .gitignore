@@ -5,3 +5,4 @@ __pycache__/
 
 # Outside-source cache: contains work emails and quota counts; never commit
 data/cache/integrations/
+data/signal_proposals.json
