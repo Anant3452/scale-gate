@@ -230,6 +230,23 @@ BASE = """
 .stApp .sg-card .sg-d { font-size: 0.82rem !important; color: var(--muted) !important; display: block;
   margin-top: 0.25rem; }
 
+/* Kinetic text (ported from Magic UI's KineticText): each letter thickens on hover,
+   its neighbours a little less, with a short transition. Pure CSS. */
+.sg-kt { --kt-pad: calc(1em / 12); --kt-stroke: calc(1em * 125 / 6000); }
+.sg-kt .sg-w { display: inline-block; white-space: nowrap; }
+.stApp .sg-hero h1 .sg-l { display: inline-block; font-weight: 300 !important;
+  -webkit-text-stroke-width: var(--kt-stroke); -webkit-text-stroke-color: transparent;
+  will-change: font-weight, padding; cursor: default;
+  transition: font-weight 0.4s, -webkit-text-stroke-color 0.4s, padding 0.4s; }
+.stApp .sg-hero h1 .sg-l:hover { padding-inline: var(--kt-pad); font-weight: 900 !important;
+  -webkit-text-stroke-color: currentColor; -webkit-text-stroke-width: calc(var(--kt-stroke) * 2); }
+.stApp .sg-hero h1 .sg-l:has(+ .sg-l + .sg-l:hover) { font-weight: 400 !important; }
+.stApp .sg-hero h1 .sg-l:has(+ .sg-l:hover) { padding-inline: var(--kt-pad); font-weight: 600 !important; }
+.stApp .sg-hero h1 .sg-l:hover + .sg-l { padding-inline: var(--kt-pad); font-weight: 600 !important; }
+.stApp .sg-hero h1 .sg-l:hover + .sg-l + .sg-l { font-weight: 400 !important; }
+.sg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .stApp .sg-hero h1 .sg-l { transition: none; } }
+
 /* Section headings with one gradient phrase */
 .stApp .sg-h { font-size: 1.35rem !important; font-weight: 650; letter-spacing: -0.025em; margin: 2.2rem 0 0.6rem 0;
   color: var(--text) !important; }
@@ -266,10 +283,19 @@ def nav_brand():
 PLUS = '<span class="sg-plus bl"></span><span class="sg-plus br"></span>'
 
 
+def kinetic(text):
+    """Letters as spans for the kinetic hover; words stay unbroken; screen readers get plain text."""
+    words = []
+    for word in text.split():
+        letters = "".join(f'<span class="sg-l">{html.escape(ch)}</span>' for ch in word)
+        words.append(f'<span class="sg-w" aria-hidden="true">{letters}</span>')
+    return f'<span class="sg-kt">{" ".join(words)}<span class="sg-sr">{html.escape(text)}</span></span>'
+
+
 def hero(before, accent, subtitle, note, badge=""):
     badge_html = f'<span class="sg-badge"><i></i>{badge}</span>' if badge else ""
     note_html = f'<p class="sg-note">{note}</p>' if note else ""
-    st.markdown(f'<div class="sg-hero">{badge_html}<h1>{before} <em>{accent}</em></h1><p>{subtitle}</p>'
+    st.markdown(f'<div class="sg-hero">{badge_html}<h1>{kinetic(before)} <em>{accent}</em></h1><p>{subtitle}</p>'
                 f'{note_html}{PLUS}</div>', unsafe_allow_html=True)
 
 
