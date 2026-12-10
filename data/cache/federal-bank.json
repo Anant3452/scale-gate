@@ -1,7 +1,8 @@
 {
   "company": "Federal Bank",
   "researched_at": "2026-12-10T17:30",
-  "model": "claude-sonnet-5-5",
+  "model": "gemini-3.5-flash-lite",
+  "method": "Tavily search + Gemini (fallback)",
   "searched_urls": [
     "app.sensortower.com/overview/com.fedmobile?country=in",
     "bankingnewsai.com/banks/federal-bank",

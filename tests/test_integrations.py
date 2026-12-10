@@ -258,6 +258,11 @@ def test_rejected_claude_key_falls_back_to_gemini(monkeypatch, tmp_path):
     monkeypatch.setattr(research, "_call_claude", rejected)
     _, _, origin = research.research_company("Test Bank", client=object())
     assert origin == "Tavily search + Gemini (fallback)"
+    saved = research.load_cached("Test Bank")          # the cache names the model that did the work
+    assert saved["model"] == gemini.MODEL and saved["method"] == origin
+    _, _, again = research.research_company("Test Bank")
+    assert again.startswith("cache (") and "Gemini" in again
+    assert research.model_for("live web search") == research.MODEL
 
 
 def test_rejected_claude_key_without_gemini_is_clear(monkeypatch, tmp_path):

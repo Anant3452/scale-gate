@@ -1,7 +1,8 @@
 {
   "company": "Zerodha",
   "researched_at": "2026-12-10T17:45",
-  "model": "claude-sonnet-5-5",
+  "model": "gemini-3.5-flash-lite",
+  "method": "Tavily search + Gemini (fallback)",
   "searched_urls": [
     "analyticsindiamag.com/ai-features/nithin-kamath-imagines-zerodha-in-a-world-of-ai",
     "bloomberg.com/profile/person/21703587",

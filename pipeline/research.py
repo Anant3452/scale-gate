@@ -267,10 +267,16 @@ def load_cached(company: str) -> Optional[dict]:
     return None
 
 
-def save_cache(company: str, data: dict, searched_urls: set[str]) -> None:
+def model_for(method: str) -> str:
+    """The model that read the sources for this research method."""
+    return gemini.MODEL if "Gemini" in method else MODEL
+
+
+def save_cache(company: str, data: dict, searched_urls: set[str], method: str = "live web search") -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     payload = {"company": company, "researched_at": datetime.now().isoformat(timespec="minutes"),
-               "model": MODEL, "searched_urls": sorted(searched_urls), "data": data}
+               "model": model_for(method), "method": method,
+               "searched_urls": sorted(searched_urls), "data": data}
     _cache_path(company).write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
@@ -437,7 +443,8 @@ def research_company(company: str, refresh: bool = False, client=None) -> tuple[
     cached = None if refresh else load_cached(company)
     if cached:
         account, dropped = build_account(cached["data"], set(cached.get("searched_urls", [])), company)
-        return enrich_from_stores(account), dropped, f"cache ({cached['researched_at']})"
+        how = f", {cached['method']}" if cached.get("method") else ""
+        return enrich_from_stores(account), dropped, f"cache ({cached['researched_at']}{how})"
 
     origin = "live web search"
     claude_ok = has_api_key() or client is not None
@@ -449,6 +456,6 @@ def research_company(company: str, refresh: bool = False, client=None) -> tuple[
     except SearchFailed as first:
         text, urls, origin = _fallback(client, company, first)
     data = extract_json(text)
-    save_cache(company, data, urls)
+    save_cache(company, data, urls, origin)
     account, dropped = build_account(data, urls, company)
     return enrich_from_stores(account), dropped, origin
