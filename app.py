@@ -20,9 +20,9 @@ st.set_page_config(page_title="Scale Gate · RevRag", layout="wide")
 ui.inject_css(dark=st.session_state.get("dark", False))
 
 BADGE_COLOURS = {
-    "PASS": "background-color: #E7F8EF; color: #137A43; font-weight: 600",
-    "FAIL": "background-color: #FDECEC; color: #B42318; font-weight: 600",
-    "NO DATA": "background-color: #F1F5F9; color: #475569; font-weight: 600",
+    "PASS": "color: #1A7F37; font-weight: 600",
+    "FAIL": "color: #C9372C; font-weight: 600",
+    "NO DATA": "color: #8A8A8E; font-weight: 600",
 }
 
 
@@ -31,51 +31,49 @@ def footer():
 
 
 # ---------------------------------------------------------------------------
-# Sidebar: inputs (only the scale bar and mode are always visible)
+# Header, then one row of controls (no sidebar)
 # ---------------------------------------------------------------------------
 seed_accounts = load_seed()
 seed_names = [a.company for a in seed_accounts]
 
-with st.sidebar:
-    bar = st.number_input(
-        "Scale bar (monthly active users)", min_value=100_000, max_value=500_000_000,
-        value=DEFAULT_SCALE_BAR, step=500_000, format="%d",
-        help="Default 5,000,000 MAU, or a company-reported equivalent.",
-    )
-    st.caption(f"Bar = **{fmt_users(bar)}**")
-    mode = st.radio("Mode", ["Seed (offline)", "Live (web research)"])
-    new_names = ""
-    if mode.startswith("Live"):
-        new_names = st.text_area("Add companies (one per line)", height=80,
-                                 placeholder="e.g. Kotak Mahindra Bank")
 
-    seg_n = len(st.session_state.get("segments", ICP_SEGMENTS))
-    comp_n = len(st.session_state.get("companies", seed_names))
-    with st.expander(f"Filters · {seg_n} of {len(ICP_SEGMENTS)} segments · "
-                     f"{comp_n} of {len(seed_names)} companies"):
-        segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS, key="segments")
-        companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names,
-                                   key="companies")
-        bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
-
-# ---------------------------------------------------------------------------
-# Header and tabs
-# ---------------------------------------------------------------------------
 def _toggle_dark():
     st.session_state["dark"] = not st.session_state.get("dark", False)
 
 
-head_col, theme_col = st.columns([8, 1])
+head_col, theme_col = st.columns([12, 1], vertical_alignment="top")
 with head_col:
     ui.header(
-        "Checks Indian BFSI companies against RevRag's minimum scale bar using the best public "
-        "proxy for monthly active users, and rejects those that fail, with a reason.",
+        "Which Indian BFSI apps are big enough for RevRag? Each company is checked against the "
+        "scale bar using its best public user figure, and every rejection comes with a reason.",
         f"A scale estimate is a filter, not an audited figure. {SEED_NOTE}",
     )
 with theme_col:
     dark_on = st.session_state.get("dark", False)
-    st.button("☀️ Light" if dark_on else "🌙 Dark", on_click=_toggle_dark, key="theme_btn",
+    st.button("", icon=":material/light_mode:" if dark_on else ":material/dark_mode:",
+              on_click=_toggle_dark, key="theme_btn", type="tertiary",
               help="Switch between light and dark mode")
+
+bar_col, mode_col, filter_col, _ = st.columns([3, 2, 4, 3], vertical_alignment="bottom")
+with bar_col:
+    bar = st.number_input(
+        "Scale bar · monthly active users", min_value=100_000, max_value=500_000_000,
+        value=DEFAULT_SCALE_BAR, step=500_000, format="%d",
+        help="Default 5,000,000 MAU, or a company-reported equivalent.",
+    )
+with mode_col:
+    mode = st.segmented_control("Mode", ["Seed", "Live"], default="Seed", key="mode",
+                                help="Seed: 12 pre-researched companies, works offline. "
+                                     "Live: research new companies with web search.") or "Seed"
+with filter_col:
+    seg_n = len(st.session_state.get("segments", ICP_SEGMENTS))
+    comp_n = len(st.session_state.get("companies", seed_names))
+    seg_txt = "" if seg_n == len(ICP_SEGMENTS) else f" · {seg_n} segments"
+    with st.popover(f"Filters · {comp_n} companies{seg_txt}", icon=":material/tune:"):
+        segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS, key="segments")
+        companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names,
+                                   key="companies")
+        bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
 
 tab_gate, tab_short, tab_export, tab_how = st.tabs(
     ["Scale Gate", "Shortlist", "Export", "How it works"]
@@ -87,10 +85,12 @@ tab_gate, tab_short, tab_export, tab_how = st.tabs(
 st.session_state.setdefault("live_accounts", {})
 st.session_state.setdefault("live_logs", {})
 st.session_state.setdefault("live_errors", {})
-names = list(dict.fromkeys(n.strip() for n in new_names.splitlines() if n.strip()))  # no duplicates
 
 
 def live_research_panel():
+    new_names = st.text_area("Companies to research (one per line)", height=90,
+                             placeholder="e.g. Kotak Mahindra Bank", key="new_names")
+    names = list(dict.fromkeys(n.strip() for n in new_names.splitlines() if n.strip()))  # no duplicates
     st.caption(f"Each new company is researched by Claude ({MODEL}) with web search. "
                "Python then drops anything without a source URL, any URL the search did not "
                "return, and any number without a date. Results are cached in data/cache/.")
@@ -98,9 +98,7 @@ def live_research_panel():
         st.warning("No API key found, so only companies already in data/cache/ can be loaded. "
                    "To research new ones, copy .env.example to .env, add your ANTHROPIC_API_KEY "
                    "and restart the app. Seed mode works without a key.")
-    if not names:
-        st.info("Add company names in the sidebar box, one per line.")
-    else:
+    if names:
         refresh = st.checkbox("Search again (ignore cached results)")
         if st.button(f"Research {len(names)} new compan{'y' if len(names) == 1 else 'ies'}",
                      type="primary"):
@@ -136,6 +134,11 @@ if mode.startswith("Live"):
             live_names.add(acc.company)
 results = run_gate(chosen, bar, segments)  # runs on load; updates when any input changes
 outside_icp = [a.company for a in chosen if a.segment not in segments]
+
+
+# The main table shows only what a reader needs; every other detail is in "All evidence".
+GATE_COLUMNS = ["Company", "Data", "Segment", "Verdict", "Scale metric (as reported)", "Value",
+                "Figure date", "Confidence", "Source", "Reason"]
 
 
 def gate_row(r):
@@ -197,12 +200,12 @@ def evidence_rows(results_):
 # ---------------------------------------------------------------------------
 with tab_gate:
     if mode.startswith("Live"):
-        with st.expander("Live research", expanded=bool(names)):
+        with st.expander("Live research", expanded=True):
             live_research_panel()
     if bar_type != "MAU":
         st.warning("Category-rank data has not been collected yet. Verdicts still use the MAU bar.")
     if not results:
-        st.info("No company selected. Open **Filters** in the sidebar.")
+        st.info("No company selected. Open **Filters** above.")
     else:
         passes = [r for r in results if r.status == "PASS"]
         fails = [r for r in results if r.status != "PASS"]
@@ -217,7 +220,8 @@ with tab_gate:
         df = df.sort_values("Verdict", key=lambda s: s.map(order), kind="stable")
         st.dataframe(
             df.style.map(lambda v: BADGE_COLOURS.get(v, ""), subset=["Verdict"]),
-            column_config={"Source": st.column_config.LinkColumn("Source", display_text="open source")},
+            column_order=GATE_COLUMNS if live_names else [c for c in GATE_COLUMNS if c != "Data"],
+            column_config={"Source": st.column_config.LinkColumn("Source", display_text="Open ↗")},
             hide_index=True, width="stretch", height=(len(df) + 1) * 35 + 3,
         )
         st.caption("Metric names are shown exactly as each source reports them. "
@@ -263,7 +267,7 @@ with tab_gate:
 # ---------------------------------------------------------------------------
 # Tabs: Shortlist and Export
 # ---------------------------------------------------------------------------
-ROUTE_ICON = {NEW_LOGO: "🟢 New logo", EXPANSION: "🔵 Expansion", PARTNER: "🟠 Partner/Competitor"}
+ROUTE_LABEL = {NEW_LOGO: "New logo", EXPANSION: "Expansion", PARTNER: "Partner / competitor"}
 
 shortlist = build_shortlist(results, chosen) if results else []
 st.session_state.setdefault("drafts", {})
@@ -293,7 +297,8 @@ with tab_short:
             r, rt, cv = q.result, q.routing, q.contact
             with st.container(border=True):
                 head, score_col = st.columns([4, 1])
-                head.markdown(f"### {rank}. {r.company}  ·  {ROUTE_ICON[rt.route]}")
+                with head:
+                    ui.card_title(rank, r.company, ROUTE_LABEL[rt.route])
                 head.caption(f"{r.segment} · {r.app_name} · {rt.reason}")
                 ui.accent_metric(score_col, "Fit score", f"{q.score.total}/100")
 
@@ -361,7 +366,7 @@ with tab_short:
 
 with tab_export:
     if not results:
-        st.info("No company selected. Open **Filters** in the sidebar.")
+        st.info("No company selected. Open **Filters** above.")
     else:
         crm = build_crm_table(results, shortlist, st.session_state["drafts"], st.session_state["statuses"])
         st.write(f"{len(crm)} rows: qualified accounts first (ranked by score), then rejections with reasons. "
@@ -396,7 +401,7 @@ with tab_how:
     st.subheader("Modes")
     st.markdown(
         "- **Seed (offline):** 12 companies with sourced figures, no API key needed.\n"
-        f"- **Live (web research):** add company names in the sidebar; Claude ({MODEL}) searches "
+        f"- **Live (web research):** switch Mode to Live and type company names in the Live research panel; Claude ({MODEL}) searches "
         "the web, and Python keeps only items with a source URL the search returned and a date."
     )
     footer()
