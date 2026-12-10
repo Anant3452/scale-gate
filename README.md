@@ -154,9 +154,9 @@ Have the Scale Gate tab ready.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Headline and the grey "filters, not audited figures" note | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
-| 0:20 | **Scale Gate tab**: the 8 / 3 / 1 strip and the bar chart (hover a bar) | "Each bar is a company's best public figure against the dashed 5M line; click a bar for its source. Notice the metric names: Paytm reports *monthly transacting users*, Angel One reports *NSE active clients*. We never relabel them as MAU." |
-| 0:40 | **Clean pass:** PhonePe bar; then **Sources disagree** | "PhonePe passes easily, 301M MAU from its IPO filing. A newer report says 237.75M, so we show both side by side instead of quietly picking one." |
+| 0:00 | Headline; point to the footer line "filters, not audited figures" | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
+| 0:20 | **Scale Gate tab**: the "8 of 12 pass" line and the bar chart (hover a bar) | "Each bar is a company's best public figure against the dashed 5M line; click a bar for its source. Notice the metric names: Paytm reports *monthly transacting users*, Angel One reports *NSE active clients*. We never relabel them as MAU." |
+| 0:40 | **Clean pass:** PhonePe bar; then **Show all details** → Sources disagree | "PhonePe passes easily, 301M MAU from its IPO filing. A newer report says 237.75M, so we show both side by side instead of quietly picking one." |
 | 0:55 | **Marginal pass:** Angel One | "Angel One just clears the bar: 6.998M NSE active clients, Medium confidence because it's exchange data, not an app MAU." |
 | 1:05 | **Fail:** red bars, then **Why 4 were rejected** | "AU Small Finance Bank has 1.94M MAU and Star Health about 1.7M: great ICP fit, but too small. Every rejection has a reason and a source." |
 | 1:20 | **No data:** South Indian Bank | "South Indian Bank only shows a Play Store band of 5M+. Installs aren't users. Even our 10% floor gives 0.5M, so it's rejected as *no public data*. We never pass on paper fit." |

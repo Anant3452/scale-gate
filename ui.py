@@ -47,7 +47,7 @@ BASE = """
 .stApp .sg-brand-name { font-weight: 600 !important; font-size: 1.05rem !important; margin: 0; }
 
 /* Hero: soft glow, hairline frame with + marks at the corners */
-.sg-hero { position: relative; text-align: center; padding: 5rem 1rem 2.6rem 1rem; margin-top: 1.2rem;
+.sg-hero { position: relative; text-align: center; padding: 3rem 1rem 2.2rem 1rem; margin-top: 0.8rem;
   border-left: 1px solid var(--frame); border-right: 1px solid var(--frame);
   border-bottom: 1px solid var(--frame); isolation: isolate; }
 .sg-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -185,16 +185,12 @@ BASE = """
 .stApp .sg-rank { color: var(--faint) !important; font-weight: 500; margin-right: 0.35rem; }
 
 /* Verdict strip: one proportional bar instead of four number tiles */
-.sg-strip { background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-  padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; }
-.stApp .sg-strip-head { font-size: 1rem !important; color: var(--muted) !important; margin: 0 0 0.8rem 0; }
-.stApp .sg-strip-head b { font-size: 2rem; font-weight: 650; letter-spacing: -0.03em; color: var(--accent);
-  margin-right: 0.35rem; }
-.sg-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; gap: 3px; }
-.sg-bar span { display: block; border-radius: 999px; }
-.sg-legend { display: flex; gap: 1.4rem; margin-top: 0.75rem; flex-wrap: wrap; }
-.stApp .sg-legend span { font-size: 0.85rem !important; color: var(--muted) !important; }
-.stApp .sg-legend b { color: var(--text) !important; font-weight: 600; margin-left: 0.2rem; }
+.sg-summary { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin: 0.2rem 0 0.4rem 0; }
+.stApp .sg-summary .sg-sum-head { font-size: 1.05rem !important; color: var(--muted) !important; margin: 0; }
+.stApp .sg-summary .sg-sum-head b { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.03em;
+  color: var(--accent); margin-right: 0.3rem; }
+.stApp .sg-summary span.sg-leg { font-size: 0.85rem !important; color: var(--muted) !important; }
+.stApp .sg-summary span.sg-leg b { color: var(--text) !important; font-weight: 600; margin-left: 0.15rem; }
 .sg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.4rem;
   vertical-align: middle; }
 
@@ -234,37 +230,9 @@ BASE = """
 .stApp .sg-card .sg-d { font-size: 0.82rem !important; color: var(--muted) !important; display: block;
   margin-top: 0.25rem; }
 
-/* Company grid: a bordered wall of the companies checked (names only, never logos) */
-.sg-wall { display: grid; grid-template-columns: 1.3fr 3fr; margin-top: 1.6rem; border-top: 1px solid var(--frame); border-left: 1px solid var(--frame);
-  border-right: 1px solid var(--frame); border-bottom: 1px solid var(--frame); position: relative; }
-.sg-wall-intro { display: flex; flex-direction: column; justify-content: center; padding: 1.5rem 1.6rem;
-  border-right: 1px solid var(--frame); }
-.stApp .sg-wall-intro p { margin: 0; color: var(--muted) !important; font-size: 0.95rem !important; line-height: 1.45; }
-.stApp .sg-wall-intro b { font-weight: 600; }
-.sg-cells { display: grid; grid-template-columns: repeat(4, 1fr); }
-.sg-cell { padding: 1.05rem 1.1rem; border-right: 1px solid var(--frame); border-bottom: 1px solid var(--frame);
-  display: flex; flex-direction: column; gap: 0.25rem; transition: background 0.2s; }
-.sg-cell:nth-child(4n) { border-right: none; }
-.sg-cell:nth-last-child(-n+4):nth-child(4n+1), .sg-cell:nth-last-child(-n+4):nth-child(4n+1) ~ .sg-cell
-  { border-bottom: none; }
-.sg-cell:hover { background: var(--surface); }
-.stApp .sg-cell .sg-cn { font-weight: 600; font-size: 0.92rem !important; color: var(--text) !important;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stApp .sg-cell .sg-cv { font-size: 0.78rem !important; color: var(--muted) !important; }
-.sg-wall .sg-plus.bl { left: -11px; bottom: -11px; } .sg-wall .sg-plus.br { right: -11px; bottom: -11px; }
-@media (max-width: 800px) { .sg-wall { grid-template-columns: 1fr; } .sg-cells { grid-template-columns: repeat(2, 1fr); }
-  .sg-wall-intro { border-right: none; border-bottom: 1px solid var(--frame); } }
-
 /* Section headings with one gradient phrase */
 .stApp .sg-h { font-size: 1.35rem !important; font-weight: 650; letter-spacing: -0.025em; margin: 2.2rem 0 0.6rem 0;
   color: var(--text) !important; }
-
-/* Active tab: a faint dotted shimmer, like a scan line */
-@keyframes sg-shimmer { from { background-position: 0 0; } to { background-position: 24px 0; } }
-[data-testid="stTab"][aria-selected="true"] {
-  background-image: radial-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1.2px);
-  background-size: 6px 6px; animation: sg-shimmer 2.4s linear infinite; }
-@media (prefers-reduced-motion: reduce) { [data-testid="stTab"][aria-selected="true"] { animation: none; } }
 
 /* Footer */
 .stApp .sg-footer, .stApp .sg-footer * { color: var(--faint) !important; font-size: 0.78rem !important; }
@@ -300,8 +268,9 @@ PLUS = '<span class="sg-plus bl"></span><span class="sg-plus br"></span>'
 
 def hero(before, accent, subtitle, note, badge=""):
     badge_html = f'<span class="sg-badge"><i></i>{badge}</span>' if badge else ""
+    note_html = f'<p class="sg-note">{note}</p>' if note else ""
     st.markdown(f'<div class="sg-hero">{badge_html}<h1>{before} <em>{accent}</em></h1><p>{subtitle}</p>'
-                f'<p class="sg-note">{note}</p>{PLUS}</div>', unsafe_allow_html=True)
+                f'{note_html}{PLUS}</div>', unsafe_allow_html=True)
 
 
 def chips_label(text):
@@ -333,16 +302,13 @@ def _esc(text):
     return html.escape(str(text), quote=True)
 
 
-def verdict_strip(counts, bar_label):
-    """One proportional bar: PASS, FAIL and NO DATA shares, with the counts underneath."""
-    total = sum(counts.values()) or 1
-    segs = "".join(f'<span style="flex:{n};background:{VERDICT_VAR[v]}"></span>'
-                   for v, n in counts.items() if n)
-    legend = "".join(f'<span><i class="sg-dot" style="background:{VERDICT_VAR[v]}"></i>{v}<b>{n}</b></span>'
-                     for v, n in counts.items())
-    st.markdown(f'<div class="sg-strip"><p class="sg-strip-head"><b>{counts.get("PASS", 0)}</b>'
-                f'of {total} companies pass at {_esc(bar_label)}</p><div class="sg-bar">{segs}</div>'
-                f'<div class="sg-legend">{legend}</div></div>', unsafe_allow_html=True)
+def verdict_line(counts, bar_label):
+    """One line above the chart: how many pass, and the counts by verdict."""
+    total = sum(counts.values())
+    legend = "".join(f'<span class="sg-leg"><i class="sg-dot" style="background:{VERDICT_VAR[v]}"></i>'
+                     f'{v}<b>{n}</b></span>' for v, n in counts.items())
+    st.markdown(f'<div class="sg-summary"><p class="sg-sum-head"><b>{counts.get("PASS", 0)}</b>'
+                f'of {total} pass at {_esc(bar_label)}</p>{legend}</div>', unsafe_allow_html=True)
 
 
 def tag(verdict):
@@ -350,11 +316,13 @@ def tag(verdict):
 
 
 def rows(items):
-    """items: (company, tag_html, text, url or None). Compact one-line rows."""
+    """items: (company, tag_html, text, url or None[, full text shown on hover]). Compact rows."""
     out = []
-    for company, tag_html, text, url in items:
+    for item in items:
+        company, tag_html, text, url = item[:4]
+        hover = f' title="{_esc(item[4])}"' if len(item) > 4 and item[4] else ""
         link = f'<a href="{_esc(url)}" target="_blank">Source ↗</a>' if url else ""
-        out.append(f'<div class="sg-row"><span class="sg-co">{_esc(company)}</span>{tag_html}'
+        out.append(f'<div class="sg-row"{hover}><span class="sg-co">{_esc(company)}</span>{tag_html}'
                    f'<span class="sg-why">{_esc(text)}</span>{link}</div>')
     st.markdown(f'<div class="sg-rows">{"".join(out)}</div>', unsafe_allow_html=True)
 
@@ -390,12 +358,3 @@ def heading(before, accent=""):
     grad = f' <span class="sg-grad">{_esc(accent)}</span>' if accent else ""
     st.markdown(f'<p class="sg-h">{_esc(before)}{grad}</p>', unsafe_allow_html=True)
 
-
-def company_wall(intro_html, cells):
-    """cells: (company, verdict, figure text). Names only; a dot shows the verdict."""
-    body = "".join(
-        f'<div class="sg-cell" title="{_esc(c)}: {_esc(v)}"><span class="sg-cn">{_esc(c)}</span>'
-        f'<span class="sg-cv"><i class="sg-dot" style="background:{VERDICT_VAR.get(v, "var(--muted)")}"></i>'
-        f'{_esc(v)} · {_esc(fig)}</span></div>' for c, v, fig in cells)
-    st.markdown(f'<div class="sg-wall"><div class="sg-wall-intro">{intro_html}</div>'
-                f'<div class="sg-cells">{body}</div>{PLUS}</div>', unsafe_allow_html=True)

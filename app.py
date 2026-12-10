@@ -72,7 +72,7 @@ with theme_col:
 ui.hero(
     "Find the apps big enough to", "matter.",
     "Check Indian BFSI apps against a scale bar. Every pass gets a contact and a draft.",
-    "Scale estimates are filters, not audited figures.",
+    "",
     badge="BFSI scale qualifier · data checked Dec 2026",
 )
 
@@ -106,8 +106,6 @@ with label_col:
 with chips_col:
     st.pills("Try a bar", list(BAR_PRESETS), key="bar_preset", on_change=_preset_chosen,
              label_visibility="collapsed")
-
-wall_slot = st.container()   # filled once the gate has run
 
 with st.container(key="results"):
     tab_gate, tab_short, tab_export, tab_how = st.tabs(
@@ -203,28 +201,31 @@ results = run_gate(chosen, bar, segments)  # runs on load; updates when any inpu
 outside_icp = [a.company for a in chosen if a.segment not in segments]
 
 
-def wall_figure(r):
-    value, _ = charts.plotted_figure(r)
-    if value is None:
-        return "no public figure"
-    if r.basis is not None and value == r.basis.value:
-        return fmt_users(value, r.basis.value_qualifier)
-    return f"{fmt_users(value)} (install-based)"
-
-
-with wall_slot:
-    if results:
-        n_pass = sum(r.status == "PASS" for r in results)
-        ui.company_wall(
-            f'<p><b>{len(results)} companies</b> checked against a '
-            f'<span class="sg-grad"><b>{fmt_users(bar)}</b></span> monthly-user bar.</p>'
-            f'<p style="margin-top:0.5rem">{n_pass} pass. Each figure is the best public one we found.</p>',
-            [(r.company, r.status, wall_figure(r)) for r in results])
-
 
 # The main table shows only what a reader needs; every other detail is in "All evidence".
 GATE_COLUMNS = ["Company", "Data", "Segment", "Verdict", "Scale metric (as reported)", "Value",
                 "Figure date", "Confidence", "Source", "Reason"]
+
+
+SHORT_LABEL = {
+    "too_small": "Too small", "install_ceiling": "Install ceiling below bar",
+    "low_confidence_only": "Only low-confidence figures", "install_floor": "Install floor below bar",
+    "no_data": "No public figure",
+}
+
+
+def short_reason(r, bar_):
+    """A few words for the row; the full reason shows on hover and in the details table."""
+    value, metric = charts.plotted_figure(r)
+    label = SHORT_LABEL.get(r.reason_code, r.status)
+    if value is None:
+        return label
+    from_basis = r.basis is not None and value == r.basis.value
+    qual = r.basis.value_qualifier if from_basis else ""
+    if not from_basis:
+        metric = "estimated from installs"
+    metric = metric if len(metric) <= 34 else metric[:32].rstrip() + "…"
+    return f"{label}: {fmt_users(value, qual)} {metric} vs {fmt_users(bar_)} bar"
 
 
 def gate_row(r):
@@ -295,7 +296,7 @@ with tab_gate:
     else:
         dark = st.session_state.get("dark", False)
         counts = {v: sum(r.status == v for r in results) for v in charts.VERDICTS}
-        ui.verdict_strip(counts, fmt_users(bar))
+        ui.verdict_line(counts, fmt_users(bar))
 
         chart = charts.scale_chart(results, bar, dark)
         if chart is not None:
@@ -307,19 +308,18 @@ with tab_gate:
         fails = [r for r in results if r.status != "PASS"]
         if fails:
             ui.heading(f"Why {len(fails)} {'was' if len(fails) == 1 else 'were'}", "rejected")
-            rej = [(r.company, ui.tag(r.status), r.reason,
-                    (r.basis.source_url if r.basis else r.play_band_source) or None) for r in fails]
+            rej = [(r.company, ui.tag(r.status), short_reason(r, bar),
+                    (r.basis.source_url if r.basis else r.play_band_source) or None, r.reason) for r in fails]
             ui.rows(rej[:4])
             if len(rej) > 4:
                 with st.expander(f"Show {len(rej) - 4} more"):
                     ui.rows(rej[4:])
 
         conflicted = [(r.company, c) for r in results for c in r.conflicts]
-        if conflicted:
-            ui.heading("Sources", "disagree")
-            ui.rows([(co, ui.tag("CHECK"), c, None) for co, c in conflicted])
-
-        with st.expander("Show all details (table and every figure collected)"):
+        with st.expander("Show all details (table, every figure collected, conflicting sources)"):
+            if conflicted:
+                st.markdown("**Sources disagree.** Both figures are kept; check dates and periods.")
+                ui.rows([(co, ui.tag("CHECK"), c, None) for co, c in conflicted])
             df = pd.DataFrame([gate_row(r) for r in results])
             order = {"PASS": 0, "FAIL": 1, "NO DATA": 2}
             df = df.sort_values("Verdict", key=lambda s_: s_.map(order), kind="stable")
