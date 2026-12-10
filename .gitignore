@@ -2,3 +2,6 @@
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Outside-source cache: contains work emails and quota counts; never commit
+data/cache/integrations/

@@ -22,7 +22,10 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
 
 from config import ICP_SEGMENTS
-from models import Account, Contact, ScaleEvidence, Signal, clean_account
+from integrations import tavily
+from integrations.common import IntegrationError
+from integrations.stores import store_lookup
+from models import Account, AppIntel, Contact, ScaleEvidence, Signal, clean_account
 from pipeline.scoring import months_ago
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -82,6 +85,10 @@ def build_system_prompt() -> str:
 
 class ResearchError(Exception):
     """A problem the UI should show to the user in plain words."""
+
+
+class SearchFailed(ResearchError):
+    """Claude's web search could not be used; the Tavily fallback may help."""
 
 
 # ---------------------------------------------------------------------------
@@ -291,21 +298,77 @@ def _call_claude(client, company: str) -> tuple[str, set[str]]:
     except anthropic.AuthenticationError:
         raise ResearchError("The API key in .env was rejected. Check it and restart the app.")
     except anthropic.PermissionDeniedError:
-        raise ResearchError("This API key is not allowed to use web search. Enable it in the Claude Console.")
+        raise SearchFailed("This API key is not allowed to use web search. Enable it in the Claude Console.")
     except anthropic.RateLimitError:
-        raise ResearchError("Rate limited by the API. Wait a minute and try again.")
+        raise SearchFailed("Rate limited by the API. Wait a minute and try again.")
     except anthropic.APIConnectionError:
         raise ResearchError("Could not reach the Anthropic API. Check the internet connection.")
     except anthropic.APIStatusError as e:
-        raise ResearchError(f"The API returned an error ({e.status_code}). Try again or use Seed mode.")
+        raise SearchFailed(f"The API returned an error ({e.status_code}). Try again or use Seed mode.")
 
     if response.stop_reason == "pause_turn":
-        raise ResearchError("The search took too long and was stopped. Try again.")
+        raise SearchFailed("The search took too long and was stopped. Try again.")
     if response.stop_reason == "refusal":
         raise ResearchError("Claude declined this request. Try a different company name.")
     text, _ = read_response(response.content)
     _, urls = read_response(all_blocks)
     return text, urls
+
+
+def format_results(results: list[dict]) -> str:
+    lines = []
+    for i, r in enumerate(results, start=1):
+        date = f" ({r['published_date']})" if r.get("published_date") else ""
+        lines.append(f"[{i}] {r['title']}{date}\nURL: {r['url']}\n{r['content']}")
+    return "\n\n".join(lines)
+
+
+def _call_claude_with_results(client, company: str, results: list[dict]) -> str:
+    """Fallback: Claude reads Tavily results, with no web access of its own."""
+    import anthropic
+    system = build_system_prompt().replace(
+        "Use web search.", "You have no web access: use ONLY the search results the user supplies, "
+                           "and only their URLs.")
+    content = (f"Research this company: {company}\n\nSearch results (from Tavily):\n\n"
+               f"{format_results(results)}")
+    try:
+        response = client.messages.create(model=MODEL, max_tokens=8000, system=system,
+                                          output_config={"effort": "medium"},
+                                          messages=[{"role": "user", "content": content}])
+    except anthropic.APIError as e:
+        raise ResearchError(f"Fallback research failed ({type(e).__name__}). Try again later.")
+    if response.stop_reason == "refusal":
+        raise ResearchError("Claude declined this request. Try a different company name.")
+    return "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
+
+
+def tavily_research(client, company: str) -> tuple[str, set[str]]:
+    results, seen = [], set()
+    for q in tavily.research_queries(company):
+        for r in tavily.search(q):
+            if _norm_url(r["url"]) not in seen:
+                seen.add(_norm_url(r["url"]))
+                results.append(r)
+    if not results:
+        raise ResearchError("Tavily found no pages for this company either.")
+    return _call_claude_with_results(client, company, results), seen
+
+
+# ---------------------------------------------------------------------------
+# App stores (no key): Play install band and ratings, App Store ratings
+# ---------------------------------------------------------------------------
+def enrich_from_stores(account: Account) -> Account:
+    """Add store data. The Play band read straight from the store replaces one read from a web page.
+    Any failure becomes a note; it never blocks research."""
+    apps, notes = store_lookup(account.company, account.app_name)
+    update = {"app_intel": [AppIntel(**a) for a in apps], "intel_notes": notes}
+    play = next((a for a in apps if a["store"] == "Google Play" and a.get("install_band")), None)
+    if play:
+        update.update(play_install_band=play["install_band"], play_band_source=play["url"],
+                      play_band_date=datetime.now().strftime("%b %Y"))
+        if not account.app_name:
+            update["app_name"] = play["title"]
+    return account.model_copy(update=update)
 
 
 def research_company(company: str, refresh: bool = False, client=None) -> tuple[Account, list[str], str]:
@@ -319,11 +382,21 @@ def research_company(company: str, refresh: bool = False, client=None) -> tuple[
     cached = None if refresh else load_cached(company)
     if cached:
         account, dropped = build_account(cached["data"], set(cached.get("searched_urls", [])), company)
-        return account, dropped, f"cache ({cached['researched_at']})"
+        return enrich_from_stores(account), dropped, f"cache ({cached['researched_at']})"
 
     client = client or get_client()
-    text, urls = _call_claude(client, company)
+    origin = "live web search"
+    try:
+        text, urls = _call_claude(client, company)
+    except SearchFailed as first:
+        if not tavily.available():
+            raise ResearchError(f"{first} (Add TAVILY_API_KEY to .env to enable the fallback search.)")
+        try:
+            text, urls = tavily_research(client, company)
+        except IntegrationError as e:
+            raise ResearchError(f"{first} Fallback: {e}")
+        origin = "Tavily search (fallback)"
     data = extract_json(text)
     save_cache(company, data, urls)
     account, dropped = build_account(data, urls, company)
-    return account, dropped, "live web search"
+    return enrich_from_stores(account), dropped, origin

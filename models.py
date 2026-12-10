@@ -61,6 +61,20 @@ class Signal(BaseModel):
     source_url: str = ""
 
 
+class AppIntel(BaseModel):
+    """App-store context (Live mode). Ratings and review counts never pass or fail a company."""
+    store: str                          # "Google Play" or "App Store"
+    app_id: str = ""
+    title: str = ""
+    developer: str = ""
+    install_band: str = ""              # Play only; a ceiling, never an estimate
+    rating: Optional[float] = None
+    ratings_count: Optional[int] = None
+    reviews_count: Optional[int] = None
+    url: str = ""
+    checked: str = ""                   # date we read the store page
+
+
 class Account(BaseModel):
     company: str
     segment: str
@@ -75,6 +89,8 @@ class Account(BaseModel):
     incumbent_source: str = ""
     notes: str = ""
     data_origin: str = "seed"           # "seed" or "live"
+    app_intel: list[AppIntel] = Field(default_factory=list)
+    intel_notes: list[str] = Field(default_factory=list)   # what the outside sources could not find
 
 
 def clean_account(account: Account) -> tuple[Account, list[str]]:

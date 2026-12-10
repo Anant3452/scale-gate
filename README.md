@@ -120,6 +120,31 @@ Results are saved in `data/cache/`, and cached companies load **without a key**,
 cache before demo day. `data/cache/kotak-mahindra-bank.json` is a real search from 10 Dec 2026.
 Each new search costs API credit (up to 8 web lookups per company).
 
+### Outside data sources (Live mode only; Seed mode never calls them)
+
+| Source | What it adds | Key | Free-tier guard |
+|---|---|---|---|
+| Google Play (`google-play-scraper`) | Install band, rating, review count for the company's own app | none | cached 7 days |
+| App Store (iTunes Search API) | iOS app and rating count | none | cached 7 days |
+| Tavily | Fallback search when Claude's web search fails or is not allowed on the key | `TAVILY_API_KEY` | local cap 900 of 1,000 credits/month |
+| Hunter | Work email for a contact we already found from a public source, **on click only** | `HUNTER_API_KEY` | checks Hunter's remaining searches first; local cap 20 of 25/month; cached 90 days |
+
+- An app only counts if its **developer** matches the company (legal-entity names are in
+  `APP_DEVELOPER_ALIASES` in `config.py`). A look-alike app with the same title is ignored.
+- The Play band read from the store replaces one read off a web page. It is still only a
+  **ceiling**, used by the same rules as before. Ratings and review counts never decide a verdict.
+- Hunter's answer is shown as-is: its score, whether the address was found on a page or inferred
+  from a pattern, and its verification status. No email means none is shown; we never build one.
+  Nothing is sent. Emails go into the export's "Contact email" and "Email source" columns.
+- Tavily results go to Claude **without** web access, and the same URL check applies.
+- Usage counts and cached answers live in `data/cache/integrations/`, which is in `.gitignore`
+  (it holds work emails).
+- Check every source live, with keys never printed and no Hunter credit used:
+
+```bash
+.venv/bin/python scripts/check_integrations.py
+```
+
 ---
 
 ## 4. Three-minute demo script
@@ -142,7 +167,7 @@ Have the Scale Gate tab ready.
 | 2:45 | **Export tab** → Download XLSX | "One CRM-ready table with sources, verdicts, scores, drafts and review status. Nothing is sent automatically. A human approves every message." |
 
 **Backup lines if asked:**
-- *"What if a company isn't in your list?"* → Live mode: show Kotak (loads from cache, no key needed). "It found 50M *bank customers* but no active-user figure, so it's honestly rejected."
+- *"What if a company isn't in your list?"* → Live mode: show Kotak (loads from cache, no Claude key needed). "No public active-user figure. The Play Store band is 50M+, so our 10% floor is 5M: a **Low-confidence** pass, exactly at the bar. Raise the bar to 10M and it drops out."
 - *"Where do the numbers come from?"* → Scale Gate tab → "All evidence collected" expander.
 - *"Groww?"* → Passes with 16.7M active users, but gets −10 because it already uses Ringg AI for voice.
 
@@ -164,9 +189,11 @@ pipeline/contacts.py    Contact choice, "not found" advice, "likely" priorities
 pipeline/scoring.py     100-point rubric, signal recency
 pipeline/outreach.py    Template drafts, optional Claude polish with fact check
 pipeline/shortlist.py   Puts the pipeline together, ranks by score
-pipeline/research.py    Live mode: Claude + web search, validation, cache
+pipeline/research.py    Live mode: Claude + web search (Tavily fallback), store data, validation, cache
+integrations/           Google Play, App Store, Hunter, Tavily: keys, cache, quota caps
+scripts/check_integrations.py  Live check of every outside source
 pipeline/export.py      CRM CSV / XLSX
-tests/test_pipeline.py  39 tests
+tests/                  51 offline tests (no network, no keys)
 ```
 
 ## 6. Known limits (say these before a judge does)
@@ -177,3 +204,5 @@ tests/test_pipeline.py  39 tests
   to the MAU bar and says so.
 - Contacts need LinkedIn verification before use; live contacts with old sources are flagged.
 - The 10% install floor is our own heuristic, always labelled Low confidence.
+- `google-play-scraper` is unofficial and can break when Google changes the page; failures show
+  as a note and never block research.

@@ -329,6 +329,12 @@ class FakeClient:
         return self.responses.pop(0)
 
 
+@pytest.fixture(autouse=True)
+def no_store_calls(monkeypatch):
+    """Tests never call the real app stores."""
+    monkeypatch.setattr(research, "store_lookup", lambda company, app_name="": ([], []))
+
+
 @pytest.fixture
 def tmp_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(research, "CACHE_DIR", tmp_path)

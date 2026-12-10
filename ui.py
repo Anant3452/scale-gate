@@ -265,7 +265,8 @@ def footer(left, right):
                 unsafe_allow_html=True)
 
 
-VERDICT_VAR = {"PASS": "var(--pass)", "FAIL": "var(--fail)", "NO DATA": "var(--nodata)"}
+VERDICT_VAR = {"PASS": "var(--pass)", "FAIL": "var(--fail)", "NO DATA": "var(--nodata)",
+               "READY": "var(--pass)", "NEEDS KEY": "var(--nodata)"}
 
 
 def _esc(text):

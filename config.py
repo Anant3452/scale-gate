@@ -44,3 +44,9 @@ FOOTER = (
 SEED_NOTE = "Re-check install bands and contacts live; roles and figures change."
 NO_DATA = "No public data found"
 NO_CONTACT = "No public contact found"
+
+# App-store developer names that differ from the brand (legal entity). Matching stays strict
+# otherwise: an app titled "Groww" by an unrelated developer is never accepted.
+APP_DEVELOPER_ALIASES = {
+    "Groww": ["Billionbrains Garage Ventures"],
+}

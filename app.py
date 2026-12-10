@@ -15,6 +15,9 @@ from pipeline.routing import EXPANSION, NEW_LOGO, PARTNER
 from pipeline.shortlist import build_shortlist
 from pipeline.scale import PROXY_RANK, fmt_users, run_gate
 import charts
+import integrations
+from integrations import hunter
+from integrations.common import IntegrationError
 import ui
 
 st.set_page_config(page_title="Scale Gate · RevRag", layout="wide")
@@ -148,6 +151,38 @@ def live_research_panel():
         st.write(f"- **{acc['company']}** ({acc['segment']}) from {origin}: "
                  f"{len(acc['scale_evidence'])} figure(s), {len(acc['contacts'])} contact(s), "
                  f"{len(acc['signals'])} signal(s) kept; {len(dropped)} item(s) dropped.")
+        apps = acc.get("app_intel", [])
+        if apps:
+            ui.rows([(a["store"], "", app_line(a), a["url"]) for a in apps])
+        for note in acc.get("intel_notes", []):
+            st.caption(note)
+    with st.expander("Data sources: keys and free-tier usage"):
+        source_status()
+
+
+def app_line(a):
+    """One line of store context. Ratings are context only; they never decide a verdict."""
+    parts = [a.get("title") or "", f"by {a['developer']}" if a.get("developer") else ""]
+    if a.get("install_band"):
+        parts.append(f"{a['install_band']} installs (a ceiling, not users)")
+    if a.get("rating"):
+        parts.append(f"{a['rating']}★ from {a.get('ratings_count') or 0:,} ratings")
+    parts.append(f"checked {a.get('checked', '')}")
+    return " · ".join(p for p in parts if p)
+
+
+def source_status():
+    rows = []
+    for r in integrations.status():
+        if r["ready"]:
+            state = "READY"
+        else:
+            state = "NEEDS KEY"
+        detail = f"{r['role']}. {r['usage']}" if r["ready"] else f"{r['role']}. Add {r['key']} to .env."
+        rows.append((r["name"], ui.tag(state), detail, None))
+    ui.rows(rows)
+    st.caption("Keys are read from .env only. Local monthly caps stay below each free tier, "
+               "and every result is cached, so no paid usage is ever triggered.")
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +305,14 @@ with tab_gate:
             )
             st.caption("Metric names are shown exactly as each source reports them. "
                        f"MTU, installs and active clients are never relabelled as MAU. {SEED_NOTE}")
+            store_rows = [{"Company": a.company, "Store": i.store, "App": i.title, "Developer": i.developer,
+                           "Install band": i.install_band, "Rating": i.rating, "Ratings": i.ratings_count,
+                           "Checked": i.checked, "Link": i.url}
+                          for a in chosen for i in a.app_intel]
+            if store_rows:
+                st.caption("App-store context (Live mode). Ratings never decide a verdict.")
+                st.dataframe(pd.DataFrame(store_rows), hide_index=True, width="stretch",
+                             column_config={"Link": st.column_config.LinkColumn("Link", display_text="Open ↗")})
             st.dataframe(
                 pd.DataFrame(evidence_rows(results)),
                 column_config={"Source": st.column_config.LinkColumn("Source", display_text="Open ↗")},
@@ -306,6 +349,40 @@ def _polish(key):
     st.session_state.setdefault("polish_notes", {})[key] = note
 
 
+st.session_state.setdefault("emails", {})
+st.session_state.setdefault("email_errors", {})
+
+
+def _find_email(company, name):
+    """Button callback: one Hunter search for one sourced contact."""
+    try:
+        st.session_state["emails"][company] = hunter.find_email(name, company)
+        st.session_state["email_errors"].pop(company, None)
+    except IntegrationError as e:
+        st.session_state["email_errors"][company] = str(e)
+
+
+def email_block(company, name):
+    found = st.session_state["emails"].get(company) or hunter.cached_email(name, company)
+    if found:
+        st.session_state["emails"][company] = found
+        if found.get("email"):
+            how = "found on a public page" if found.get("provenance") == "found" else "inferred from the email pattern"
+            src = f" · [where Hunter saw it]({found['sources'][0]})" if found.get("sources") else ""
+            st.markdown(f"`{found['email']}`  \nHunter score {found.get('score')} · {how} · "
+                        f"verification: {found.get('verification')}{src}")
+        else:
+            st.caption("Hunter found no work email for this contact. None is guessed.")
+    elif hunter.available():
+        st.button("Find work email (Hunter)", key=f"hunter_{company}", on_click=_find_email,
+                  args=(company, name), help="Uses 1 free Hunter search. Nothing is sent.")
+    else:
+        st.caption("Add HUNTER_API_KEY to .env to look up a work email.")
+    err = st.session_state["email_errors"].get(company)
+    if err:
+        st.warning(err)
+
+
 with tab_short:
     if not shortlist:
         st.info("No company passes at this bar.")
@@ -340,6 +417,7 @@ with tab_short:
                                     f"[source]({c.source_url}) · {c.date} · {c.note}")
                         if cv.likely_priorities:
                             st.caption(cv.likely_priorities)
+                        email_block(r.company, c.name)
                     else:
                         st.markdown(f"**{NO_CONTACT}.** Next steps:")
                         for tip in cv.advice:
@@ -389,7 +467,8 @@ with tab_export:
     if not results:
         st.info("No company selected. Open **Filters** above.")
     else:
-        crm = build_crm_table(results, shortlist, st.session_state["drafts"], st.session_state["statuses"])
+        crm = build_crm_table(results, shortlist, st.session_state["drafts"], st.session_state["statuses"],
+                              st.session_state["emails"])
         st.write(f"{len(crm)} rows: qualified accounts first (ranked by score), then rejections with reasons. "
                  "Drafts are exported as text with their review status. Nothing is sent.")
         st.dataframe(crm.astype(str), hide_index=True, width="stretch")
@@ -420,6 +499,8 @@ with tab_how:
         ("≠", "No relabelled metrics", "MTU, installs and active clients are never shown as MAU."),
         ("✉", "Nothing is sent", "Every message is a draft marked Pending human review."),
     ])
+    st.subheader("Data sources (Live mode)")
+    source_status()
     st.subheader("Modes")
     ui.cards([
         ("◐", "Seed · offline", f"12 companies with sourced figures. No API key needed. {SEED_NOTE}"),

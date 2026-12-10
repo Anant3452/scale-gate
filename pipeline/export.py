@@ -16,7 +16,7 @@ from pipeline.shortlist import Qualified
 CRM_COLUMNS = [
     "Company", "Segment", "App", "Play install band", "Scale metric name", "Scale value", "DAU",
     "DAU/MAU", "Proxy type", "Source URL", "Figure date", "Confidence", "Verdict",
-    "Rejection reason", "Contact name", "Contact title", "Contact source", "Buying signal",
+    "Rejection reason", "Contact name", "Contact title", "Contact source", "Contact email", "Email source", "Buying signal",
     "Signal date", "Signal source", "Fit score", "Route", "Draft outreach (not sent)",
     "Review status",
 ]
@@ -47,10 +47,21 @@ def _scale_cells(r: ScaleResult) -> dict:
     }
 
 
+def email_cells(found: Optional[dict]) -> tuple[str, str]:
+    """Only what Hunter returned. No email means an empty cell, never a guessed address."""
+    if not found or not found.get("email"):
+        return "", ("Hunter: no email found" if found else "")
+    how = "found on a public page" if found.get("provenance") == "found" else "inferred from email pattern"
+    return found["email"], (f"Hunter ({found.get('checked', '')}): score {found.get('score')}, "
+                            f"{how}, verification {found.get('verification')}")
+
+
 def build_crm_table(results: list[ScaleResult], shortlist: list[Qualified],
-                    drafts: Optional[dict] = None, statuses: Optional[dict] = None) -> pd.DataFrame:
-    """drafts / statuses: edited text and review status per company, from the UI."""
-    drafts, statuses = drafts or {}, statuses or {}
+                    drafts: Optional[dict] = None, statuses: Optional[dict] = None,
+                    emails: Optional[dict] = None) -> pd.DataFrame:
+    """drafts / statuses: edited text and review status per company, from the UI.
+    emails: Hunter results per company (only for contacts someone looked up)."""
+    drafts, statuses, emails = drafts or {}, statuses or {}, emails or {}
     rows = []
     for q in shortlist:
         row = _scale_cells(q.result)
@@ -60,6 +71,8 @@ def build_crm_table(results: list[ScaleResult], shortlist: list[Qualified],
             "Contact name": c.name if c else NO_CONTACT,
             "Contact title": c.title if c else "",
             "Contact source": c.source_url if c else "",
+            "Contact email": email_cells(emails.get(q.result.company) if c else None)[0],
+            "Email source": email_cells(emails.get(q.result.company) if c else None)[1],
             "Buying signal": s.summary if s else "",
             "Signal date": s.date if s else "",
             "Signal source": s.source_url if s else "",
