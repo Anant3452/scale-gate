@@ -4,17 +4,21 @@ with one italic serif word, one white input card, sample chips, quiet footer. On
 Every colour is a token on :root, so dark mode only has to swap the tokens.
 Only styling lives here; no logic.
 """
+import html
+
 import streamlit as st
 
 LIGHT = """
   --bg: #FAFAF9; --surface: #FFFFFF; --surface-2: #F1F1EF; --line: #E7E5E4;
   --text: #1C1917; --muted: #78716C; --faint: #A8A29E; --accent: #6D4AFF;
-  --raised: #FFFFFF; --input: #FFFFFF; --shadow: 0 1px 2px rgba(28,25,23,0.05), 0 4px 16px rgba(28,25,23,0.05);
+  --raised: #FFFFFF; --input: #FFFFFF;
+  --pass: #1A7F37; --fail: #D1453B; --nodata: #A8A29E; --shadow: 0 1px 2px rgba(28,25,23,0.05), 0 4px 16px rgba(28,25,23,0.05);
 """
 DARK = """
   --bg: #0F0F0F; --surface: #161616; --surface-2: #1F1F1F; --line: #2A2A2A;
   --text: #F5F5F4; --muted: #A8A29E; --faint: #78716C; --accent: #A08BFF;
-  --raised: #333333; --input: #161616; --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
+  --raised: #333333; --input: #161616;
+  --pass: #3FB950; --fail: #F47067; --nodata: #78716C; --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
 """
 
 BASE = """
@@ -156,6 +160,56 @@ BASE = """
   margin: 0; }
 .stApp .sg-rank { color: var(--faint) !important; font-weight: 500; margin-right: 0.35rem; }
 
+/* Verdict strip: one proportional bar instead of four number tiles */
+.sg-strip { background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; }
+.stApp .sg-strip-head { font-size: 1rem !important; color: var(--muted) !important; margin: 0 0 0.8rem 0; }
+.stApp .sg-strip-head b { font-size: 2rem; font-weight: 650; letter-spacing: -0.03em; color: var(--accent);
+  margin-right: 0.35rem; }
+.sg-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; gap: 3px; }
+.sg-bar span { display: block; border-radius: 999px; }
+.sg-legend { display: flex; gap: 1.4rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.stApp .sg-legend span { font-size: 0.85rem !important; color: var(--muted) !important; }
+.stApp .sg-legend b { color: var(--text) !important; font-weight: 600; margin-left: 0.2rem; }
+.sg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.4rem;
+  vertical-align: middle; }
+
+/* Compact rows (rejections, conflicts) */
+.sg-rows { display: flex; flex-direction: column; gap: 0.15rem; }
+.sg-row { display: flex; gap: 0.8rem; align-items: baseline; padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line); }
+.sg-row:last-child { border-bottom: none; }
+.stApp .sg-row .sg-co { font-weight: 600; color: var(--text) !important; min-width: 190px; font-size: 0.92rem !important; }
+.stApp .sg-row .sg-why { color: var(--muted) !important; font-size: 0.88rem !important; flex: 1; }
+.stApp .sg-row a { color: var(--accent) !important; font-size: 0.85rem !important; text-decoration: none;
+  white-space: nowrap; }
+.stApp .sg-tag { font-size: 0.7rem !important; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px;
+  border: 1px solid currentColor; white-space: nowrap; }
+
+/* Flow diagram (How it works) */
+.sg-flow { display: flex; align-items: stretch; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0 0.4rem 0; }
+.sg-step { flex: 1 1 160px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.stApp .sg-step .sg-num { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2);
+  color: var(--muted) !important; font-size: 0.75rem !important; font-weight: 600; display: flex;
+  align-items: center; justify-content: center; }
+.stApp .sg-step .sg-t { font-weight: 600; font-size: 0.92rem !important; color: var(--text) !important; }
+.stApp .sg-step .sg-d { font-size: 0.8rem !important; color: var(--muted) !important; flex: 1; }
+.stApp .sg-arrow { align-self: center; color: var(--faint) !important; font-size: 1.1rem !important; }
+.sg-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0; }
+.stApp .sg-chain span.sg-link { font-size: 0.82rem !important; padding: 0.25rem 0.7rem; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--text) !important; }
+.stApp .sg-chain .sg-arrow { font-size: 0.85rem !important; }
+.stApp .sg-chain .sg-end { font-size: 0.75rem !important; color: var(--faint) !important; }
+.sg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.7rem;
+  margin: 0.5rem 0; }
+.sg-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
+.stApp .sg-card .sg-ic { font-size: 1.3rem !important; line-height: 1; margin-bottom: 0.5rem; display: block;
+  color: var(--accent) !important; }
+.stApp .sg-card .sg-t { font-weight: 600; font-size: 0.95rem !important; color: var(--text) !important; display: block; }
+.stApp .sg-card .sg-d { font-size: 0.82rem !important; color: var(--muted) !important; display: block;
+  margin-top: 0.25rem; }
+
 /* Footer */
 .stApp .sg-footer, .stApp .sg-footer * { color: var(--faint) !important; font-size: 0.78rem !important; }
 .sg-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem;
@@ -209,3 +263,62 @@ def card_title(rank, company, route):
 def footer(left, right):
     st.markdown(f'<div class="sg-footer"><span>{left}</span><span>{right}</span></div>',
                 unsafe_allow_html=True)
+
+
+VERDICT_VAR = {"PASS": "var(--pass)", "FAIL": "var(--fail)", "NO DATA": "var(--nodata)"}
+
+
+def _esc(text):
+    return html.escape(str(text), quote=True)
+
+
+def verdict_strip(counts, bar_label):
+    """One proportional bar: PASS, FAIL and NO DATA shares, with the counts underneath."""
+    total = sum(counts.values()) or 1
+    segs = "".join(f'<span style="flex:{n};background:{VERDICT_VAR[v]}"></span>'
+                   for v, n in counts.items() if n)
+    legend = "".join(f'<span><i class="sg-dot" style="background:{VERDICT_VAR[v]}"></i>{v}<b>{n}</b></span>'
+                     for v, n in counts.items())
+    st.markdown(f'<div class="sg-strip"><p class="sg-strip-head"><b>{counts.get("PASS", 0)}</b>'
+                f'of {total} companies pass at {_esc(bar_label)}</p><div class="sg-bar">{segs}</div>'
+                f'<div class="sg-legend">{legend}</div></div>', unsafe_allow_html=True)
+
+
+def tag(verdict):
+    return f'<span class="sg-tag" style="color:{VERDICT_VAR.get(verdict, "var(--muted)")}">{_esc(verdict)}</span>'
+
+
+def rows(items):
+    """items: (company, tag_html, text, url or None). Compact one-line rows."""
+    out = []
+    for company, tag_html, text, url in items:
+        link = f'<a href="{_esc(url)}" target="_blank">Source ↗</a>' if url else ""
+        out.append(f'<div class="sg-row"><span class="sg-co">{_esc(company)}</span>{tag_html}'
+                   f'<span class="sg-why">{_esc(text)}</span>{link}</div>')
+    st.markdown(f'<div class="sg-rows">{"".join(out)}</div>', unsafe_allow_html=True)
+
+
+def flow(steps):
+    """steps: (title, detail, verdict). Numbered cards joined by arrows."""
+    parts = []
+    for i, (title, detail, verdict) in enumerate(steps, start=1):
+        if i > 1:
+            parts.append('<span class="sg-arrow">→</span>')
+        tags = " ".join(tag(v.strip()) for v in verdict.split("/"))
+        parts.append(f'<div class="sg-step"><span class="sg-num">{i}</span><span class="sg-t">{_esc(title)}</span>'
+                     f'<span class="sg-d">{_esc(detail)}</span><div>{tags}</div></div>')
+    st.markdown(f'<div class="sg-flow">{"".join(parts)}</div>', unsafe_allow_html=True)
+
+
+def chain(items, start, end):
+    """A ranked chain of chips: most trusted on the left."""
+    links = '<span class="sg-arrow">›</span>'.join(f'<span class="sg-link">{_esc(t)}</span>' for t in items)
+    st.markdown(f'<div class="sg-chain"><span class="sg-end">{_esc(start)}</span>{links}'
+                f'<span class="sg-end">{_esc(end)}</span></div>', unsafe_allow_html=True)
+
+
+def cards(items):
+    """items: (icon, title, detail). A grid of small cards."""
+    body = "".join(f'<div class="sg-card"><span class="sg-ic">{icon}</span><span class="sg-t">{_esc(t)}</span>'
+                   f'<span class="sg-d">{_esc(d)}</span></div>' for icon, t, d in items)
+    st.markdown(f'<div class="sg-cards">{body}</div>', unsafe_allow_html=True)

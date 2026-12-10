@@ -129,14 +129,14 @@ Have the Scale Gate tab ready.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Header and its grey filter note | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
-| 0:20 | **Scale Gate tab**: 8 PASS, 3 FAIL, 1 NO DATA | "Every figure has its source link, date and confidence. Notice the metric names: Paytm reports *monthly transacting users*, Angel One reports *NSE active clients*. We never relabel them as MAU." |
-| 0:40 | **Clean pass:** PhonePe row; then the yellow conflict box | "PhonePe passes easily, 301M MAU from its IPO filing. A newer report says 237.75M, so we show both side by side instead of quietly picking one." |
+| 0:00 | Headline and the grey "filters, not audited figures" note | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
+| 0:20 | **Scale Gate tab**: the 8 / 3 / 1 strip and the bar chart (hover a bar) | "Each bar is a company's best public figure against the dashed 5M line; click a bar for its source. Notice the metric names: Paytm reports *monthly transacting users*, Angel One reports *NSE active clients*. We never relabel them as MAU." |
+| 0:40 | **Clean pass:** PhonePe bar; then **Sources disagree** | "PhonePe passes easily, 301M MAU from its IPO filing. A newer report says 237.75M, so we show both side by side instead of quietly picking one." |
 | 0:55 | **Marginal pass:** Angel One | "Angel One just clears the bar: 6.998M NSE active clients, Medium confidence because it's exchange data, not an app MAU." |
-| 1:05 | **Fail:** Rejected list, AU SFB / Star Health | "AU Small Finance Bank has 1.94M MAU and Star Health about 1.7M: great ICP fit, but too small. Every rejection has a reason and a source." |
+| 1:05 | **Fail:** red bars, then **Why 4 were rejected** | "AU Small Finance Bank has 1.94M MAU and Star Health about 1.7M: great ICP fit, but too small. Every rejection has a reason and a source." |
 | 1:20 | **No data:** South Indian Bank | "South Indian Bank only shows a Play Store band of 5M+. Installs aren't users. Even our 10% floor gives 0.5M, so it's rejected as *no public data*. We never pass on paper fit." |
 | 1:35 | **Bar flip:** click the **1M** chip under the input card | "If RevRag lowers the bar to 1M, AU SFB and Star Health flip to PASS instantly. The bar is a business decision, not hard-coded." Then click **5M** to set it back. |
-| 1:50 | **Shortlist tab**: route counts | "Passes are ranked by a 100-point score, not by size. Paytm is bigger than SBI but ranks lower: it now sells competing AI agents, so it's routed **Partner/Competitor**. PhonePe and Bajaj are existing customers, so they're **Expansion**, with no cold email." |
+| 1:50 | **Shortlist tab**: fit-score chart, coloured by route | "Passes are ranked by a 100-point score, not by size. Paytm is bigger than SBI but ranks lower: it now sells competing AI agents, so it's routed **Partner/Competitor**. PhonePe and Bajaj are existing customers, so they're **Expansion**, with no cold email." |
 | 2:10 | **No contact:** ICICI Bank card | "ICICI passes on scale, but its digital head left in October. We don't invent a name: it says *No public contact found* and tells you how to find one. The draft is addressed to the role." |
 | 2:25 | SBI card → open **Score breakdown**, then the draft | "Each point has its evidence. The draft is under 90 words, opens with a dated fact (YONO 2.0), says *likely*, never claims a problem, and asks for one 20-minute call. The red banner: draft, not sent, human review required." |
 | 2:45 | **Export tab** → Download XLSX | "One CRM-ready table with sources, verdicts, scores, drafts and review status. Nothing is sent automatically. A human approves every message." |
@@ -152,7 +152,8 @@ Have the Scale Gate tab ready.
 
 ```
 app.py                  Streamlit UI (4 tabs: Scale Gate, Shortlist, Export, How it works)
-ui.py                   Styling only: layout, colour tokens, dark mode
+ui.py                   Styling only: layout, colour tokens, dark mode, strip and diagram helpers
+charts.py               Scale and fit-score charts (Altair); drawing only, no gate logic
 config.py               Bar, ICP, routing lists, labels: edit here
 models.py               Data shapes + validation (drop unsourced items)
 data/seed_accounts.json Pre-researched evidence (Dec 2026), every figure with source + date

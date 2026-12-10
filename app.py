@@ -14,6 +14,7 @@ from pipeline.research import MODEL, ResearchError, get_client, has_api_key, res
 from pipeline.routing import EXPANSION, NEW_LOGO, PARTNER
 from pipeline.shortlist import build_shortlist
 from pipeline.scale import PROXY_RANK, fmt_users, run_gate
+import charts
 import ui
 
 st.set_page_config(page_title="Scale Gate · RevRag", layout="wide")
@@ -67,9 +68,8 @@ with theme_col:
 
 ui.hero(
     "Find the apps big enough to", "matter.",
-    "Check Indian BFSI companies against RevRag's scale bar using their best public user figure. "
-    "Every rejection comes with a reason; every pass gets a contact and a draft.",
-    f"A scale estimate is a filter, not an audited figure. {SEED_NOTE}",
+    "Check Indian BFSI apps against a scale bar. Every pass gets a contact and a draft.",
+    "Scale estimates are filters, not audited figures.",
 )
 
 with st.container(key="control_card"):
@@ -236,51 +236,45 @@ with tab_gate:
     if not results:
         st.info("No company selected. Open **Filters** above.")
     else:
-        passes = [r for r in results if r.status == "PASS"]
+        dark = st.session_state.get("dark", False)
+        counts = {v: sum(r.status == v for r in results) for v in charts.VERDICTS}
+        ui.verdict_strip(counts, fmt_users(bar))
+
+        chart = charts.scale_chart(results, bar, dark)
+        if chart is not None:
+            st.altair_chart(chart, theme=None, width="stretch")
+        unplotted = [r.company for r in results if charts.plotted_figure(r)[0] is None]
+        if unplotted:
+            st.caption("Not on the chart (no public figure at all): " + ", ".join(unplotted))
+
         fails = [r for r in results if r.status != "PASS"]
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Checked", len(results))
-        ui.accent_metric(c2, f"PASS at {fmt_users(bar)}", len(passes))
-        c3.metric("FAIL", sum(r.status == "FAIL" for r in results))
-        c4.metric("NO DATA", sum(r.status == "NO DATA" for r in results))
+        if fails:
+            st.subheader(f"Why {len(fails)} {'was' if len(fails) == 1 else 'were'} rejected")
+            ui.rows([(r.company, ui.tag(r.status), r.reason,
+                      (r.basis.source_url if r.basis else r.play_band_source) or None) for r in fails])
 
-        df = pd.DataFrame([gate_row(r) for r in results])
-        order = {"PASS": 0, "FAIL": 1, "NO DATA": 2}
-        df = df.sort_values("Verdict", key=lambda s: s.map(order), kind="stable")
-        st.dataframe(
-            df.style.map(lambda v: BADGE_COLOURS.get(v, ""), subset=["Verdict"]),
-            column_order=GATE_COLUMNS if live_names else [c for c in GATE_COLUMNS if c != "Data"],
-            column_config={"Source": st.column_config.LinkColumn("Source", display_text="Open ↗")},
-            hide_index=True, width="stretch", height=(len(df) + 1) * 35 + 3,
-        )
-        st.caption("Metric names are shown exactly as each source reports them. "
-                   "MTU, installs and active clients are never relabelled as MAU.")
-
-        conflicted = [r for r in results if r.conflicts]
+        conflicted = [(r.company, c) for r in results for c in r.conflicts]
         if conflicted:
-            st.subheader("Different figures for the same metric")
-            st.caption("Shown side by side. We do not silently pick one; check dates and periods.")
-            for r in conflicted:
-                for c in r.conflicts:
-                    st.warning(f"**{r.company}:** {c}")
+            st.subheader("Sources disagree")
+            ui.rows([(co, ui.tag("CHECK"), c, None) for co, c in conflicted])
 
-        with st.expander("All evidence collected (every figure, with source)"):
+        with st.expander("Show all details (table and every figure collected)"):
+            df = pd.DataFrame([gate_row(r) for r in results])
+            order = {"PASS": 0, "FAIL": 1, "NO DATA": 2}
+            df = df.sort_values("Verdict", key=lambda s_: s_.map(order), kind="stable")
+            st.dataframe(
+                df.style.map(lambda v: BADGE_COLOURS.get(v, ""), subset=["Verdict"]),
+                column_order=GATE_COLUMNS if live_names else [c for c in GATE_COLUMNS if c != "Data"],
+                column_config={"Source": st.column_config.LinkColumn("Source", display_text="Open ↗")},
+                hide_index=True, width="stretch", height=(len(df) + 1) * 35 + 3,
+            )
+            st.caption("Metric names are shown exactly as each source reports them. "
+                       f"MTU, installs and active clients are never relabelled as MAU. {SEED_NOTE}")
             st.dataframe(
                 pd.DataFrame(evidence_rows(results)),
-                column_config={"Source": st.column_config.LinkColumn("Source", display_text="open source")},
+                column_config={"Source": st.column_config.LinkColumn("Source", display_text="Open ↗")},
                 hide_index=True, width="stretch",
             )
-
-        st.subheader("Rejected")
-        if not fails:
-            st.write("No company was rejected at this bar.")
-        for r in fails:
-            b = r.basis
-            src = b.source_url if b else r.play_band_source
-            figure = fmt_users(b.value, b.value_qualifier) + f" {b.metric_name}" if b else (
-                f"Play band {r.play_install_band}" if r.play_install_band else NO_DATA)
-            link = f" · [source]({src})" if src else ""
-            st.markdown(f"- **{r.company}** ({r.status}): {r.reason}  \n  Figure: {figure}{link}")
 
         if outside_icp:
             st.caption("Not checked (outside the selected ICP segments): " + ", ".join(outside_icp))
@@ -316,11 +310,9 @@ with tab_short:
     if not shortlist:
         st.info("No company passes at this bar.")
     else:
-        c1, c2, c3 = st.columns(3)
-        for col, label in zip((c1, c2, c3), (NEW_LOGO, EXPANSION, PARTNER)):
-            col.metric(label, sum(q.routing.route == label for q in shortlist))
-        st.caption("Ranked by fit score out of 100, so scale alone does not decide the order. "
-                   "Contacts: verify on LinkedIn before use.")
+        st.altair_chart(charts.score_chart(shortlist, ROUTE_LABEL, st.session_state.get("dark", False)),
+                        theme=None, width="stretch")
+        st.caption("Ranked by fit score, not by scale alone. Verify contacts on LinkedIn before use.")
 
         for rank, q in enumerate(shortlist, start=1):
             r, rt, cv = q.result, q.routing, q.contact
@@ -412,25 +404,26 @@ with tab_export:
 # ---------------------------------------------------------------------------
 with tab_how:
     st.subheader("How a company passes")
-    st.markdown(
-        "**Evidence order:** filings → press releases → exchange data → news → Play install band "
-        "→ modelled estimates → reviews.\n"
-        "1. Any High/Medium active-user figure ≥ bar → **PASS**\n"
-        "2. Install ceiling below bar → **FAIL** (MAU can never exceed lifetime installs)\n"
-        "3. Best figure below bar → **FAIL: too small**\n"
-        "4. Only installs known → floor = installs × 10% (our heuristic, Low); pass only if floor ≥ bar\n"
-        "5. Nothing found → **FAIL: no public data found**. Never passed on paper fit alone."
-    )
+    ui.flow([
+        ("Strong figure ≥ bar", "A High or Medium confidence active-user figure", "PASS"),
+        ("Installs below bar", "Active users can never exceed lifetime installs", "FAIL"),
+        ("Best figure below bar", "Too small at this bar", "FAIL"),
+        ("Only installs known", "Floor = installs × 10% (our heuristic, Low)", "PASS / NO DATA"),
+        ("Nothing found", "Never passed on paper fit alone", "NO DATA"),
+    ])
+    st.subheader("Which evidence wins")
+    ui.chain(["Filings", "Press releases", "Exchange data", "News", "Play install band",
+              "Modelled estimates", "Reviews"], "Most trusted", "Least")
     st.subheader("What we never do")
-    st.markdown(
-        "- Invent a user figure, company, contact name or title.\n"
-        "- Relabel MTU, installs or active clients as MAU.\n"
-        "- Send a message. Every outreach is a draft with status *Pending human review*."
-    )
+    ui.cards([
+        ("⊘", "No invented figures", "No made-up user figure, company, contact name or title."),
+        ("≠", "No relabelled metrics", "MTU, installs and active clients are never shown as MAU."),
+        ("✉", "Nothing is sent", "Every message is a draft marked Pending human review."),
+    ])
     st.subheader("Modes")
-    st.markdown(
-        "- **Seed (offline):** 12 companies with sourced figures, no API key needed.\n"
-        f"- **Live (web research):** switch Mode to Live and type company names in the Live research panel; Claude ({MODEL}) searches "
-        "the web, and Python keeps only items with a source URL the search returned and a date."
-    )
+    ui.cards([
+        ("◐", "Seed · offline", f"12 companies with sourced figures. No API key needed. {SEED_NOTE}"),
+        ("◉", "Live · web research", f"Claude ({MODEL}) searches the web; Python keeps only items "
+                                     "with a returned source URL and a date."),
+    ])
     footer()
