@@ -88,8 +88,7 @@ def _add_company():
         picked = st.session_state.get("companies", list(seed_names))
         if seed_hit not in picked:
             st.session_state["companies"] = picked + [seed_hit]
-        st.session_state["add_msg"] = ("info", f"{seed_hit} is in the sample list and is selected.")
-        return
+        return   # already a sample company: selecting it silently is enough
     try:
         with st.spinner(f"Researching {name}… (up to a minute or two)"):
             acc, dropped, origin = research_company(name)
