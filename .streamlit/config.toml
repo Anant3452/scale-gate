@@ -1,11 +1,14 @@
-# Colours taken from the look of revrag.ai: white pages, purple accent, dark navy text.
+# Calm, minimal theme: white page, dark navy text, one purple accent.
 [theme]
 base = "light"
 primaryColor = "#6D4AFF"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F7F5FF"
+secondaryBackgroundColor = "#F8F8FB"
 textColor = "#0F172A"
 font = "sans serif"
+
+[client]
+toolbarMode = "minimal"   # hides Streamlit's Deploy button and developer menu
 
 [server]
 runOnSave = true

@@ -110,7 +110,8 @@ A departure alone ("Head of Digital left") counts as a generic signal, not a new
 
 ### Live mode
 
-Type company names in the sidebar and switch Mode to **Live**. Claude (`claude-sonnet-5-5`) with web
+Switch Mode to **Live** in the sidebar, type company names in the box that appears, then press
+**Research** in the "Live research" panel on the Scale Gate tab. Claude (`claude-sonnet-5-5`) with web
 search researches each one and returns JSON. Python then re-checks everything. It drops items
 without a source, **any source URL the search did not actually return**, and numbers without dates.
 It decides confidence itself and never lets a metric become "MAU" unless the source says so.
@@ -123,19 +124,19 @@ Each new search costs API credit (up to 8 web lookups per company).
 
 ## 4. Three-minute demo script
 
-**Before you start:** run the app, press **Run** on the Setup tab, and leave the bar at 5,000,000.
+**Before you start:** run the app and leave the bar at 5,000,000. The gate runs as soon as the page loads; there is no Run button.
 Have the Scale Gate tab ready.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Title and the blue info box | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
+| 0:00 | Header and its grey filter note | "RevRag sells AI relationship managers to banks and fintechs. Only big apps are worth it, so Scale Gate checks 12 companies against a 5M monthly-active bar, using public evidence only." |
 | 0:20 | **Scale Gate tab**: 8 PASS, 3 FAIL, 1 NO DATA | "Every figure has its source link, date and confidence. Notice the metric names: Paytm reports *monthly transacting users*, Angel One reports *NSE active clients*. We never relabel them as MAU." |
 | 0:40 | **Clean pass:** PhonePe row; then the yellow conflict box | "PhonePe passes easily, 301M MAU from its IPO filing. A newer report says 237.75M, so we show both side by side instead of quietly picking one." |
 | 0:55 | **Marginal pass:** Angel One | "Angel One just clears the bar: 6.998M NSE active clients, Medium confidence because it's exchange data, not an app MAU." |
 | 1:05 | **Fail:** Rejected list, AU SFB / Star Health | "AU Small Finance Bank has 1.94M MAU and Star Health about 1.7M: great ICP fit, but too small. Every rejection has a reason and a source." |
 | 1:20 | **No data:** South Indian Bank | "South Indian Bank only shows a Play Store band of 5M+. Installs aren't users. Even our 10% floor gives 0.5M, so it's rejected as *no public data*. We never pass on paper fit." |
 | 1:35 | **Bar flip:** sidebar, change the bar to 1,000,000 → back to the table | "If RevRag lowers the bar to 1M, AU SFB and Star Health flip to PASS instantly. The bar is a business decision, not hard-coded." Then set it back to 5,000,000. |
-| 1:50 | **Qualified Shortlist tab**: route counts | "Passes are ranked by a 100-point score, not by size. Paytm is bigger than SBI but ranks lower: it now sells competing AI agents, so it's routed **Partner/Competitor**. PhonePe and Bajaj are existing customers, so they're **Expansion**, with no cold email." |
+| 1:50 | **Shortlist tab**: route counts | "Passes are ranked by a 100-point score, not by size. Paytm is bigger than SBI but ranks lower: it now sells competing AI agents, so it's routed **Partner/Competitor**. PhonePe and Bajaj are existing customers, so they're **Expansion**, with no cold email." |
 | 2:10 | **No contact:** ICICI Bank card | "ICICI passes on scale, but its digital head left in October. We don't invent a name: it says *No public contact found* and tells you how to find one. The draft is addressed to the role." |
 | 2:25 | SBI card → open **Score breakdown**, then the draft | "Each point has its evidence. The draft is under 90 words, opens with a dated fact (YONO 2.0), says *likely*, never claims a problem, and asks for one 20-minute call. The red banner: draft, not sent, human review required." |
 | 2:45 | **Export tab** → Download XLSX | "One CRM-ready table with sources, verdicts, scores, drafts and review status. Nothing is sent automatically. A human approves every message." |
@@ -150,7 +151,8 @@ Have the Scale Gate tab ready.
 ## 5. Project map
 
 ```
-app.py                  Streamlit UI (4 tabs)
+app.py                  Streamlit UI (4 tabs: Scale Gate, Shortlist, Export, How it works)
+ui.py                   Styling only: minimal layout and the dark mode toggle
 config.py               Bar, ICP, routing lists, labels: edit here
 models.py               Data shapes + validation (drop unsourced items)
 data/seed_accounts.json Pre-researched evidence (Dec 2026), every figure with source + date
@@ -170,7 +172,7 @@ tests/test_pipeline.py  39 tests
 
 - Seed figures were gathered in December 2026 and some are old (SBI's 54M MAU is from Feb 2022).
   **Re-check install bands and contacts live; roles and figures change.**
-- "Top-N in app-store category" bar type is in the sidebar but has no rank data yet; it falls back
+- "Top-N in app-store category" bar type is under Filters in the sidebar but has no rank data yet; it falls back
   to the MAU bar and says so.
 - Contacts need LinkedIn verification before use; live contacts with old sources are flagged.
 - The 10% install floor is our own heuristic, always labelled Low confidence.

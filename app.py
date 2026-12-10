@@ -17,7 +17,7 @@ from pipeline.scale import PROXY_RANK, fmt_users, run_gate
 import ui
 
 st.set_page_config(page_title="Scale Gate · RevRag", layout="wide")
-ui.inject_css()
+ui.inject_css(dark=st.session_state.get("dark", False))
 
 BADGE_COLOURS = {
     "PASS": "background-color: #E7F8EF; color: #137A43; font-weight: 600",
@@ -31,106 +31,100 @@ def footer():
 
 
 # ---------------------------------------------------------------------------
-# Sidebar: inputs
+# Sidebar: inputs (only the scale bar and mode are always visible)
 # ---------------------------------------------------------------------------
 seed_accounts = load_seed()
 seed_names = [a.company for a in seed_accounts]
 
 with st.sidebar:
-    st.markdown('<span class="sg-pill">Inputs</span>', unsafe_allow_html=True)
-    segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS)
     bar = st.number_input(
         "Scale bar (monthly active users)", min_value=100_000, max_value=500_000_000,
         value=DEFAULT_SCALE_BAR, step=500_000, format="%d",
         help="Default 5,000,000 MAU, or a company-reported equivalent.",
     )
     st.caption(f"Bar = **{fmt_users(bar)}**")
-    bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
-    companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names)
-    new_names = st.text_area("Add companies (Live mode, one per line)", height=80,
-                             placeholder="e.g. Kotak Mahindra Bank")
     mode = st.radio("Mode", ["Seed (offline)", "Live (web research)"])
+    new_names = ""
+    if mode.startswith("Live"):
+        new_names = st.text_area("Add companies (one per line)", height=80,
+                                 placeholder="e.g. Kotak Mahindra Bank")
+
+    seg_n = len(st.session_state.get("segments", ICP_SEGMENTS))
+    comp_n = len(st.session_state.get("companies", seed_names))
+    with st.expander(f"Filters · {seg_n} of {len(ICP_SEGMENTS)} segments · "
+                     f"{comp_n} of {len(seed_names)} companies"):
+        segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS, key="segments")
+        companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names,
+                                   key="companies")
+        bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
 
 # ---------------------------------------------------------------------------
-# Title and tabs
+# Header and tabs
 # ---------------------------------------------------------------------------
-ui.banner(f"A scale estimate is a <b>filter</b>, not an audited figure. {SEED_NOTE}")
-ui.hero("Qualify.", "Prioritise.", "Draft.",
-        "Scale Gate checks Indian BFSI companies against RevRag's minimum scale bar using the "
-        "best public proxy for monthly active users, and rejects those that fail, with a reason.")
+def _toggle_dark():
+    st.session_state["dark"] = not st.session_state.get("dark", False)
 
-tab_setup, tab_gate, tab_short, tab_export = st.tabs(
-    ["1 · Setup", "2 · Scale Gate", "3 · Qualified Shortlist", "4 · Export"]
+
+head_col, theme_col = st.columns([8, 1])
+with head_col:
+    ui.header(
+        "Checks Indian BFSI companies against RevRag's minimum scale bar using the best public "
+        "proxy for monthly active users, and rejects those that fail, with a reason.",
+        f"A scale estimate is a filter, not an audited figure. {SEED_NOTE}",
+    )
+with theme_col:
+    dark_on = st.session_state.get("dark", False)
+    st.button("☀️ Light" if dark_on else "🌙 Dark", on_click=_toggle_dark, key="theme_btn",
+              help="Switch between light and dark mode")
+
+tab_gate, tab_short, tab_export, tab_how = st.tabs(
+    ["Scale Gate", "Shortlist", "Export", "How it works"]
 )
 
 # ---------------------------------------------------------------------------
-# Tab 1: Setup
+# Live research (runs before the gate, so new companies are checked straight away)
 # ---------------------------------------------------------------------------
-with tab_setup:
-    ui.section("Setup", "Your", "settings")
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Scale bar", fmt_users(bar))
-    c2.metric("ICP segments", len(segments))
-    c3.metric("Companies", len(companies))
-    st.write("**ICP:** " + (", ".join(segments) if segments else "none selected"))
+st.session_state.setdefault("live_accounts", {})
+st.session_state.setdefault("live_logs", {})
+st.session_state.setdefault("live_errors", {})
+names = list(dict.fromkeys(n.strip() for n in new_names.splitlines() if n.strip()))  # no duplicates
 
-    if bar_type != "MAU":
-        st.warning("Category-rank data has not been collected yet. Verdicts still use the MAU bar.")
-    st.session_state.setdefault("live_accounts", {})
-    st.session_state.setdefault("live_logs", {})
-    st.session_state.setdefault("live_errors", {})
-    names = list(dict.fromkeys(n.strip() for n in new_names.splitlines() if n.strip()))  # no duplicates
-    if mode.startswith("Live"):
-        ui.section("Live mode", "Research new", "companies")
-        st.caption(f"Each new company is researched by Claude ({MODEL}) with web search. "
-                   "Python then drops anything without a source URL, any URL the search did not "
-                   "return, and any number without a date. Results are cached in data/cache/.")
-        if not has_api_key():
-            st.warning("No API key found, so only companies already in data/cache/ can be loaded. "
-                       "To research new ones, copy .env.example to .env, add your ANTHROPIC_API_KEY "
-                       "and restart the app. Seed mode works without a key.")
-        if not names:
-            st.info("Add company names in the sidebar box, one per line.")
-        else:
-            refresh = st.checkbox("Search again (ignore cached results)")
-            if st.button(f"Research {len(names)} new compan{'y' if len(names) == 1 else 'ies'}"):
-                for name in names:
-                    with st.spinner(f"Researching {name}… (can take a minute or two)"):
-                        try:
-                            acc, dropped, origin = research_company(name, refresh=refresh)
-                            st.session_state["live_accounts"][name] = acc.model_dump()
-                            st.session_state["live_logs"][name] = (origin, dropped)
-                            st.session_state["live_errors"].pop(name, None)
-                        except ResearchError as e:
-                            st.session_state["live_errors"][name] = str(e)
-        for name, err in st.session_state["live_errors"].items():
-            st.error(f"{name}: {err}")
-        for name, (origin, dropped) in st.session_state["live_logs"].items():
-            acc = st.session_state["live_accounts"][name]
-            st.write(f"- **{acc['company']}** ({acc['segment']}) from {origin}: "
-                     f"{len(acc['scale_evidence'])} figure(s), {len(acc['contacts'])} contact(s), "
-                     f"{len(acc['signals'])} signal(s) kept; {len(dropped)} item(s) dropped.")
-    elif names:
-        st.caption("Switch Mode to Live to research: " + ", ".join(names))
 
-    ui.section("Rules", "How a company", "passes")
-    st.markdown(
-        "**Evidence order:** filings → press releases → exchange data "
-        "→ news → Play install band → modelled estimates → reviews.\n"
-        "1. Any High/Medium active-user figure ≥ bar → **PASS**\n"
-        "2. Install ceiling below bar → **FAIL** (MAU can never exceed lifetime installs)\n"
-        "3. Best figure below bar → **FAIL: too small**\n"
-        "4. Only installs known → floor = installs × 10% (our heuristic, Low); pass only if floor ≥ bar\n"
-        "5. Nothing found → **FAIL: no public data found**. Never passed on paper fit alone."
-    )
-    if st.button("Run", type="primary"):
-        st.session_state["ran"] = True
-    if st.session_state.get("ran"):
-        st.success("Done. Open the **Scale Gate** tab. Changing the bar updates the verdicts instantly.")
-    footer()
+def live_research_panel():
+    st.caption(f"Each new company is researched by Claude ({MODEL}) with web search. "
+               "Python then drops anything without a source URL, any URL the search did not "
+               "return, and any number without a date. Results are cached in data/cache/.")
+    if not has_api_key():
+        st.warning("No API key found, so only companies already in data/cache/ can be loaded. "
+                   "To research new ones, copy .env.example to .env, add your ANTHROPIC_API_KEY "
+                   "and restart the app. Seed mode works without a key.")
+    if not names:
+        st.info("Add company names in the sidebar box, one per line.")
+    else:
+        refresh = st.checkbox("Search again (ignore cached results)")
+        if st.button(f"Research {len(names)} new compan{'y' if len(names) == 1 else 'ies'}",
+                     type="primary"):
+            for name in names:
+                with st.spinner(f"Researching {name}… (can take a minute or two)"):
+                    try:
+                        acc, dropped, origin = research_company(name, refresh=refresh)
+                        st.session_state["live_accounts"][name] = acc.model_dump()
+                        st.session_state["live_logs"][name] = (origin, dropped)
+                        st.session_state["live_errors"].pop(name, None)
+                    except ResearchError as e:
+                        st.session_state["live_errors"][name] = str(e)
+            st.rerun()  # re-run the gate with the new companies
+    for name, err in st.session_state["live_errors"].items():
+        st.error(f"{name}: {err}")
+    for name, (origin, dropped) in st.session_state["live_logs"].items():
+        acc = st.session_state["live_accounts"][name]
+        st.write(f"- **{acc['company']}** ({acc['segment']}) from {origin}: "
+                 f"{len(acc['scale_evidence'])} figure(s), {len(acc['contacts'])} contact(s), "
+                 f"{len(acc['signals'])} signal(s) kept; {len(dropped)} item(s) dropped.")
+
 
 # ---------------------------------------------------------------------------
-# Run the gate (recomputed on every change once Run has been pressed)
+# Run the gate (on load, and again whenever an input changes)
 # ---------------------------------------------------------------------------
 chosen = [a for a in seed_accounts if a.company in companies]
 live_names = set()
@@ -140,7 +134,7 @@ if mode.startswith("Live"):
         if acc.company not in {a.company for a in chosen}:
             chosen.append(acc)
             live_names.add(acc.company)
-results = run_gate(chosen, bar, segments) if st.session_state.get("ran") else []
+results = run_gate(chosen, bar, segments)  # runs on load; updates when any input changes
 outside_icp = [a.company for a in chosen if a.segment not in segments]
 
 
@@ -199,19 +193,22 @@ def evidence_rows(results_):
 
 
 # ---------------------------------------------------------------------------
-# Tab 2: Scale Gate
+# Tab: Scale Gate
 # ---------------------------------------------------------------------------
 with tab_gate:
+    if mode.startswith("Live"):
+        with st.expander("Live research", expanded=bool(names)):
+            live_research_panel()
+    if bar_type != "MAU":
+        st.warning("Category-rank data has not been collected yet. Verdicts still use the MAU bar.")
     if not results:
-        st.info("Press **Run** on the Setup tab first.")
+        st.info("No company selected. Open **Filters** in the sidebar.")
     else:
         passes = [r for r in results if r.status == "PASS"]
         fails = [r for r in results if r.status != "PASS"]
-        ui.section("Scale Gate", "Verdicts at a", f"{fmt_users(bar)} bar",
-                   "Metric names are shown exactly as each source reports them.")
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Checked", len(results))
-        c2.metric("PASS", len(passes))
+        ui.accent_metric(c2, f"PASS at {fmt_users(bar)}", len(passes))
         c3.metric("FAIL", sum(r.status == "FAIL" for r in results))
         c4.metric("NO DATA", sum(r.status == "NO DATA" for r in results))
 
@@ -228,7 +225,7 @@ with tab_gate:
 
         conflicted = [r for r in results if r.conflicts]
         if conflicted:
-            ui.section("Conflicts", "Different figures for the", "same metric")
+            st.subheader("Different figures for the same metric")
             st.caption("Shown side by side. We do not silently pick one; check dates and periods.")
             for r in conflicted:
                 for c in r.conflicts:
@@ -241,7 +238,7 @@ with tab_gate:
                 hide_index=True, width="stretch",
             )
 
-        ui.section("Rejected", "Why these", "did not pass")
+        st.subheader("Rejected")
         if not fails:
             st.write("No company was rejected at this bar.")
         for r in fails:
@@ -264,7 +261,7 @@ with tab_gate:
     footer()
 
 # ---------------------------------------------------------------------------
-# Tabs 3 and 4: built in later milestones
+# Tabs: Shortlist and Export
 # ---------------------------------------------------------------------------
 ROUTE_ICON = {NEW_LOGO: "🟢 New logo", EXPANSION: "🔵 Expansion", PARTNER: "🟠 Partner/Competitor"}
 
@@ -284,15 +281,13 @@ def _polish(key):
 
 with tab_short:
     if not shortlist:
-        st.info("Press **Run** on the Setup tab first." if not results
-                else "No company passes at this bar.")
+        st.info("No company passes at this bar.")
     else:
-        ui.section("Shortlist", "Qualified accounts,", "ranked by fit",
-                   "Fit score out of 100, so scale alone does not decide the order.")
         c1, c2, c3 = st.columns(3)
         for col, label in zip((c1, c2, c3), (NEW_LOGO, EXPANSION, PARTNER)):
             col.metric(label, sum(q.routing.route == label for q in shortlist))
-        st.caption("Contacts: verify on LinkedIn before use.")
+        st.caption("Ranked by fit score out of 100, so scale alone does not decide the order. "
+                   "Contacts: verify on LinkedIn before use.")
 
         for rank, q in enumerate(shortlist, start=1):
             r, rt, cv = q.result, q.routing, q.contact
@@ -300,7 +295,7 @@ with tab_short:
                 head, score_col = st.columns([4, 1])
                 head.markdown(f"### {rank}. {r.company}  ·  {ROUTE_ICON[rt.route]}")
                 head.caption(f"{r.segment} · {r.app_name} · {rt.reason}")
-                score_col.metric("Fit score", f"{q.score.total}/100")
+                ui.accent_metric(score_col, "Fit score", f"{q.score.total}/100")
 
                 with st.expander("Score breakdown"):
                     st.dataframe(
@@ -366,9 +361,8 @@ with tab_short:
 
 with tab_export:
     if not results:
-        st.info("Press **Run** on the Setup tab first.")
+        st.info("No company selected. Open **Filters** in the sidebar.")
     else:
-        ui.section("Export", "One", "CRM-ready table")
         crm = build_crm_table(results, shortlist, st.session_state["drafts"], st.session_state["statuses"])
         st.write(f"{len(crm)} rows: qualified accounts first (ranked by score), then rejections with reasons. "
                  "Drafts are exported as text with their review status. Nothing is sent.")
@@ -377,4 +371,32 @@ with tab_export:
         c1.download_button("Download CSV", to_csv(crm), "scale_gate_crm.csv", "text/csv")
         c2.download_button("Download XLSX", to_xlsx(crm), "scale_gate_crm.xlsx",
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    footer()
+
+# ---------------------------------------------------------------------------
+# Tab: How it works
+# ---------------------------------------------------------------------------
+with tab_how:
+    st.subheader("How a company passes")
+    st.markdown(
+        "**Evidence order:** filings → press releases → exchange data → news → Play install band "
+        "→ modelled estimates → reviews.\n"
+        "1. Any High/Medium active-user figure ≥ bar → **PASS**\n"
+        "2. Install ceiling below bar → **FAIL** (MAU can never exceed lifetime installs)\n"
+        "3. Best figure below bar → **FAIL: too small**\n"
+        "4. Only installs known → floor = installs × 10% (our heuristic, Low); pass only if floor ≥ bar\n"
+        "5. Nothing found → **FAIL: no public data found**. Never passed on paper fit alone."
+    )
+    st.subheader("What we never do")
+    st.markdown(
+        "- Invent a user figure, company, contact name or title.\n"
+        "- Relabel MTU, installs or active clients as MAU.\n"
+        "- Send a message. Every outreach is a draft with status *Pending human review*."
+    )
+    st.subheader("Modes")
+    st.markdown(
+        "- **Seed (offline):** 12 companies with sourced figures, no API key needed.\n"
+        f"- **Live (web research):** add company names in the sidebar; Claude ({MODEL}) searches "
+        "the web, and Python keeps only items with a source URL the search returned and a date."
+    )
     footer()

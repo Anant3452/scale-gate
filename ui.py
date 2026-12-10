@@ -1,7 +1,6 @@
 """
-Look and feel, matched to revrag.ai: purple banner, big headline with one purple word,
-small pill labels above section titles, rounded cards with large purple numbers,
-dark pill-shaped buttons. Only styling lives here; no logic.
+Look and feel: a calm, minimal tool layout. White page, dark text, one purple accent
+used only for key numbers and the active tab. Only styling lives here; no logic.
 """
 import streamlit as st
 
@@ -12,96 +11,96 @@ SLATE = "#64748B"
 CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-.stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp button,
-.stApp input, .stApp textarea, .stApp div[data-testid="stMetricValue"], .sg-banner, .sg-hero, .sg-section {{
+.stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp button, .stApp input, .stApp textarea, .stApp div[data-testid="stMetricValue"] {{
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
 }}
-.block-container {{ padding-top: 3.6rem; max-width: 1280px; }}
+.block-container {{ padding-top: 2.5rem; max-width: 1200px; }}
 [data-testid="stHeader"] {{ background: transparent; }}
+[data-testid="stHeaderActionElements"] {{ display: none; }}   /* heading link icons */
 
-/* Announcement banner */
-.sg-banner {{
-  background: linear-gradient(90deg, #5B2EE0 0%, #7B4DFF 100%); color: #fff;
-  text-align: center; padding: 0.7rem 1rem; border-radius: 14px; font-size: 0.95rem;
-  margin-bottom: 0.4rem;
-}}
-.sg-banner b {{ text-decoration: underline; text-underline-offset: 3px; }}
+/* Header */
+.sg-title {{ font-size: 1.9rem; font-weight: 700; color: {NAVY}; letter-spacing: -0.02em; margin: 0; }}
+.sg-title span {{ color: {PURPLE}; }}
+.sg-sub {{ color: {SLATE}; font-size: 1rem; margin: 0.25rem 0 0 0; }}
+.sg-note {{ color: {SLATE}; font-size: 0.85rem; margin: 0.35rem 0 0.6rem 0; }}
 
-/* Hero */
-.sg-hero {{ text-align: center; padding: 2.2rem 0 1.2rem 0;
-  background: radial-gradient(ellipse at top, #F3EFFF 0%, rgba(255,255,255,0) 65%); }}
-.sg-hero h1 {{ font-size: 3.4rem; line-height: 1.1; font-weight: 600; color: {NAVY};
-  letter-spacing: -0.02em; margin: 0; padding: 0; }}
-.sg-hero p {{ color: {SLATE}; font-size: 1.15rem; max-width: 760px; margin: 1rem auto 0 auto; }}
-.sg-accent {{ color: {PURPLE}; }}
+/* Plain, small section headings */
+.stApp h3 {{ font-size: 1.1rem; font-weight: 600; margin-top: 1.2rem; }}
 
-/* Section pill + title */
-.sg-section {{ text-align: center; margin: 1.6rem 0 1rem 0; }}
-.sg-pill {{ display: inline-block; background: #F3EFFF; border: 1px solid #DCD3FF; color: {PURPLE};
-  border-radius: 999px; padding: 0.25rem 0.9rem; font-size: 0.75rem; font-weight: 600;
-  letter-spacing: 0.14em; text-transform: uppercase; }}
-.sg-section h2 {{ font-size: 2rem; font-weight: 500; color: {NAVY}; margin: 0.6rem 0 0 0;
-  letter-spacing: -0.01em; }}
-.sg-section p {{ color: {SLATE}; margin: 0.4rem auto 0 auto; max-width: 720px; }}
+/* Metrics: no boxes, just a label and a number; purple only where we ask for it */
+[data-testid="stMetricValue"] {{ font-size: 1.9rem; font-weight: 700; }}
+[data-testid="stMetricLabel"] p {{ color: {SLATE}; font-size: 0.85rem; }}
+[data-testid="stColumn"]:has(.sg-accent-next) [data-testid="stMetricValue"] {{ color: {PURPLE}; }}
+[data-testid="stElementContainer"]:has(.sg-accent-next) {{ display: none; }}
 
-/* Metrics as stat cards with big purple numbers */
-[data-testid="stMetric"] {{ background: #fff; border: 1px solid #ECEAF5; border-radius: 20px;
-  padding: 1.1rem 1rem; text-align: center; box-shadow: 0 1px 2px rgba(15,23,42,0.03); }}
-[data-testid="stMetricValue"] {{ color: {PURPLE}; font-size: 2.6rem; font-weight: 700;
-  justify-content: center; }}
-[data-testid="stMetric"] label, [data-testid="stMetricLabel"] {{ display: flex; justify-content: center;
-  width: 100%; color: {SLATE}; }}
-[data-testid="stMetricValue"] {{ display: flex; width: 100%; }}
-[data-testid="stMetricLabel"] p {{ font-size: 0.95rem; }}
+/* Buttons: rounded */
+.stButton button, .stDownloadButton button {{ border-radius: 999px; font-weight: 600; }}
+.stButton button[kind="primary"] {{ background: {NAVY}; border-color: {NAVY}; }}
 
-/* Buttons: dark pills */
-.stButton button, .stDownloadButton button {{ border-radius: 999px; padding: 0.5rem 1.4rem;
-  font-weight: 600; }}
-.stButton button[kind="primary"], .stDownloadButton button {{ background: {NAVY}; color: #fff;
-  border: 1px solid {NAVY}; }}
-.stButton button[kind="primary"]:hover, .stDownloadButton button:hover {{ background: #1E293B;
-  color: #fff; border-color: #1E293B; }}
-
-/* Tabs: centred, purple underline */
-[data-testid="stTabs"] [role="tablist"] {{ justify-content: center; gap: 2rem; }}
-[data-testid="stTabs"] [role="tab"] p {{ font-size: 1.05rem; color: {SLATE}; }}
-[data-testid="stTabs"] [role="tab"][aria-selected="true"] p {{ color: {NAVY}; font-weight: 600; }}
+/* Theme button: top right */
+[data-testid="stColumn"]:has(.st-key-theme_btn) {{ display: flex; justify-content: flex-end; }}
+.st-key-theme_btn {{ display: flex; justify-content: flex-end; }}
 
 /* Bordered containers (shortlist cards) */
-[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 22px; }}
-
-/* Sidebar */
-[data-testid="stSidebar"] {{ background: #FAF9FF; border-right: 1px solid #ECEAF5; }}
+[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 14px; }}
 
 /* Footer */
-.sg-footer {{ text-align: center; color: {SLATE}; font-size: 0.85rem; padding: 1.5rem 0 0.5rem 0;
-  border-top: 1px solid #ECEAF5; margin-top: 2rem; }}
+.sg-footer {{ color: {SLATE}; font-size: 0.8rem; padding-top: 1rem; margin-top: 2rem;
+  border-top: 1px solid #EEEEF3; }}
 </style>
 """
 
 
-def inject_css():
-    st.markdown(CSS, unsafe_allow_html=True)
+DARK_CSS = """
+<style>
+.stApp, [data-testid="stHeader"] { background: #0D0D14 !important; }
+[data-testid="stSidebar"], [data-testid="stSidebarContent"] { background: #14141D !important; }
+.stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp span, .stApp summary, [data-testid="stMetricValue"], .sg-title { color: #E6E6EF; }
+.sg-sub, .sg-note, .sg-footer, [data-testid="stMetricLabel"] p, [data-testid="stCaptionContainer"] p
+  { color: #9A9AB0 !important; }
+.sg-footer { border-top-color: #26263A; }
+.stApp input, .stApp textarea, [data-baseweb="input"], [data-baseweb="base-input"],
+[data-baseweb="textarea"], [data-baseweb="select"] > div
+  { background: #1B1B27 !important; color: #E6E6EF !important; border-color: #2E2E42 !important; }
+[data-testid="stExpander"] details, [data-testid="stVerticalBlockBorderWrapper"]
+  { border-color: #2E2E42 !important; }
+.stButton button[kind="secondary"], .stDownloadButton button
+  { background: #1B1B27; color: #E6E6EF; border-color: #2E2E42; }
+.stButton button[kind="primary"] { background: #6D4AFF; border-color: #6D4AFF; }
+.stTabs [role="tablist"] { border-bottom-color: #26263A; }
+.sg-title span, [data-testid="stColumn"]:has(.sg-accent-next) [data-testid="stMetricValue"],
+[data-testid="stColumn"]:has(.sg-accent-next) [data-testid="stMetricValue"] * { color: #9B85FF !important; }
+[data-testid="stNumberInputStepDown"], [data-testid="stNumberInputStepUp"]
+  { background: #1B1B27 !important; color: #E6E6EF !important; }
+/* Alert boxes: dark backgrounds that keep their meaning (the draft banner must stay readable) */
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) { background: #3A1720 !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: #3A2E12 !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: #13263F !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: #133A26 !important; }
+[data-testid="stAlertContainer"] p { color: #F1F1F6 !important; }
+/* Tables are drawn on a canvas, so CSS colours can't reach them: invert them instead. */
+[data-testid="stDataFrame"] { filter: invert(0.92) hue-rotate(180deg); }
+</style>
+"""
 
 
-def banner(html):
-    st.markdown(f'<div class="sg-banner">{html}</div>', unsafe_allow_html=True)
+def inject_css(dark=False):
+    st.markdown(CSS + (DARK_CSS if dark else ""), unsafe_allow_html=True)
 
 
-def hero(before, accent, after, subtitle):
-    st.markdown(
-        f'<div class="sg-hero"><h1>{before} <span class="sg-accent">{accent}</span> {after}</h1>'
-        f"<p>{subtitle}</p></div>",
-        unsafe_allow_html=True,
-    )
+def header(subtitle, note):
+    st.markdown(f'<p class="sg-title">Scale <span>Gate</span></p>'
+                f'<p class="sg-sub">{subtitle}</p><p class="sg-note">{note}</p>',
+                unsafe_allow_html=True)
 
 
-def section(pill, title, accent="", subtitle=""):
-    """Pill label, then a title whose last part can be purple, like revrag.ai's sections."""
-    acc = f' <span class="sg-accent">{accent}</span>' if accent else ""
-    sub = f"<p>{subtitle}</p>" if subtitle else ""
-    st.markdown(f'<div class="sg-section"><span class="sg-pill">{pill}</span>'
-                f"<h2>{title}{acc}</h2>{sub}</div>", unsafe_allow_html=True)
+def accent_metric(col, label, value):
+    """A metric whose number is purple: used only for the numbers that matter most."""
+    with col:
+        st.markdown('<div class="sg-accent-next"></div>', unsafe_allow_html=True)
+        st.metric(label, value)
 
 
 def footer(text):
