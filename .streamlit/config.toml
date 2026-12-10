@@ -1,0 +1,11 @@
+# Colours taken from the look of revrag.ai: white pages, purple accent, dark navy text.
+[theme]
+base = "light"
+primaryColor = "#6D4AFF"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F5FF"
+textColor = "#0F172A"
+font = "sans serif"
+
+[server]
+runOnSave = true

@@ -14,19 +14,20 @@ from pipeline.research import MODEL, ResearchError, get_client, has_api_key, res
 from pipeline.routing import EXPANSION, NEW_LOGO, PARTNER
 from pipeline.shortlist import build_shortlist
 from pipeline.scale import PROXY_RANK, fmt_users, run_gate
+import ui
 
 st.set_page_config(page_title="Scale Gate · RevRag", layout="wide")
+ui.inject_css()
 
 BADGE_COLOURS = {
-    "PASS": "background-color: #1f8b4c; color: white; font-weight: 600",
-    "FAIL": "background-color: #c0392b; color: white; font-weight: 600",
-    "NO DATA": "background-color: #7f8c8d; color: white; font-weight: 600",
+    "PASS": "background-color: #E7F8EF; color: #137A43; font-weight: 600",
+    "FAIL": "background-color: #FDECEC; color: #B42318; font-weight: 600",
+    "NO DATA": "background-color: #F1F5F9; color: #475569; font-weight: 600",
 }
 
 
 def footer():
-    st.divider()
-    st.caption(FOOTER)
+    ui.footer(FOOTER)
 
 
 # ---------------------------------------------------------------------------
@@ -36,7 +37,7 @@ seed_accounts = load_seed()
 seed_names = [a.company for a in seed_accounts]
 
 with st.sidebar:
-    st.header("Inputs")
+    st.markdown('<span class="sg-pill">Inputs</span>', unsafe_allow_html=True)
     segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS)
     bar = st.number_input(
         "Scale bar (monthly active users)", min_value=100_000, max_value=500_000_000,
@@ -53,12 +54,10 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # Title and tabs
 # ---------------------------------------------------------------------------
-st.title("Scale Gate")
-st.write(
-    "Checks Indian BFSI companies against RevRag's minimum scale bar using the best "
-    "public proxy for monthly active users, and rejects those that fail, with a reason."
-)
-st.info(f"A scale estimate is a **filter**, not an audited figure. {SEED_NOTE}")
+ui.banner(f"A scale estimate is a <b>filter</b>, not an audited figure. {SEED_NOTE}")
+ui.hero("Qualify.", "Prioritise.", "Draft.",
+        "Scale Gate checks Indian BFSI companies against RevRag's minimum scale bar using the "
+        "best public proxy for monthly active users, and rejects those that fail, with a reason.")
 
 tab_setup, tab_gate, tab_short, tab_export = st.tabs(
     ["1 · Setup", "2 · Scale Gate", "3 · Qualified Shortlist", "4 · Export"]
@@ -68,7 +67,7 @@ tab_setup, tab_gate, tab_short, tab_export = st.tabs(
 # Tab 1: Setup
 # ---------------------------------------------------------------------------
 with tab_setup:
-    st.subheader("Your settings")
+    ui.section("Setup", "Your", "settings")
     c1, c2, c3 = st.columns(3)
     c1.metric("Scale bar", fmt_users(bar))
     c2.metric("ICP segments", len(segments))
@@ -82,7 +81,7 @@ with tab_setup:
     st.session_state.setdefault("live_errors", {})
     names = list(dict.fromkeys(n.strip() for n in new_names.splitlines() if n.strip()))  # no duplicates
     if mode.startswith("Live"):
-        st.subheader("Live research")
+        ui.section("Live mode", "Research new", "companies")
         st.caption(f"Each new company is researched by Claude ({MODEL}) with web search. "
                    "Python then drops anything without a source URL, any URL the search did not "
                    "return, and any number without a date. Results are cached in data/cache/.")
@@ -114,9 +113,10 @@ with tab_setup:
     elif names:
         st.caption("Switch Mode to Live to research: " + ", ".join(names))
 
+    ui.section("Rules", "How a company", "passes")
     st.markdown(
-        "**How a company passes** (best evidence first: filings → press releases → exchange data "
-        "→ news → Play install band → modelled estimates → reviews):\n"
+        "**Evidence order:** filings → press releases → exchange data "
+        "→ news → Play install band → modelled estimates → reviews.\n"
         "1. Any High/Medium active-user figure ≥ bar → **PASS**\n"
         "2. Install ceiling below bar → **FAIL** (MAU can never exceed lifetime installs)\n"
         "3. Best figure below bar → **FAIL: too small**\n"
@@ -207,6 +207,8 @@ with tab_gate:
     else:
         passes = [r for r in results if r.status == "PASS"]
         fails = [r for r in results if r.status != "PASS"]
+        ui.section("Scale Gate", "Verdicts at a", f"{fmt_users(bar)} bar",
+                   "Metric names are shown exactly as each source reports them.")
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Checked", len(results))
         c2.metric("PASS", len(passes))
@@ -226,7 +228,7 @@ with tab_gate:
 
         conflicted = [r for r in results if r.conflicts]
         if conflicted:
-            st.subheader("Different figures for the same metric")
+            ui.section("Conflicts", "Different figures for the", "same metric")
             st.caption("Shown side by side. We do not silently pick one; check dates and periods.")
             for r in conflicted:
                 for c in r.conflicts:
@@ -239,7 +241,7 @@ with tab_gate:
                 hide_index=True, width="stretch",
             )
 
-        st.subheader("Rejected list")
+        ui.section("Rejected", "Why these", "did not pass")
         if not fails:
             st.write("No company was rejected at this bar.")
         for r in fails:
@@ -285,11 +287,12 @@ with tab_short:
         st.info("Press **Run** on the Setup tab first." if not results
                 else "No company passes at this bar.")
     else:
+        ui.section("Shortlist", "Qualified accounts,", "ranked by fit",
+                   "Fit score out of 100, so scale alone does not decide the order.")
         c1, c2, c3 = st.columns(3)
         for col, label in zip((c1, c2, c3), (NEW_LOGO, EXPANSION, PARTNER)):
             col.metric(label, sum(q.routing.route == label for q in shortlist))
-        st.caption("Ranked by fit score (out of 100), so scale alone does not decide the order. "
-                   "Contacts: verify on LinkedIn before use.")
+        st.caption("Contacts: verify on LinkedIn before use.")
 
         for rank, q in enumerate(shortlist, start=1):
             r, rt, cv = q.result, q.routing, q.contact
@@ -365,6 +368,7 @@ with tab_export:
     if not results:
         st.info("Press **Run** on the Setup tab first.")
     else:
+        ui.section("Export", "One", "CRM-ready table")
         crm = build_crm_table(results, shortlist, st.session_state["drafts"], st.session_state["statuses"])
         st.write(f"{len(crm)} rows: qualified accounts first (ranked by score), then rejections with reasons. "
                  "Drafts are exported as text with their review status. Nothing is sent.")
