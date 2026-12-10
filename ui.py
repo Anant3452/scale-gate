@@ -1,23 +1,24 @@
 """
-Look and feel: a quiet, Apple/Notion-style tool layout.
-System font, generous spacing, soft grey surfaces instead of borders, one purple accent.
+Look and feel: a modern product page. Off-white background, slim top bar, centred headline
+with one italic serif word, one white input card, sample chips, quiet footer. One purple accent.
 Every colour is a token on :root, so dark mode only has to swap the tokens.
 Only styling lives here; no logic.
 """
 import streamlit as st
 
 LIGHT = """
-  --bg: #FFFFFF; --surface: #F7F7F8; --surface-2: #EFEFF1; --line: #E8E8EC;
-  --text: #1D1D1F; --muted: #6E6E73; --faint: #A1A1A6; --accent: #6D4AFF;
-  --input: #FFFFFF; --shadow: 0 1px 2px rgba(0,0,0,0.06), 0 1px 1px rgba(0,0,0,0.03);
+  --bg: #FAFAF9; --surface: #FFFFFF; --surface-2: #F1F1EF; --line: #E7E5E4;
+  --text: #1C1917; --muted: #78716C; --faint: #A8A29E; --accent: #6D4AFF;
+  --raised: #FFFFFF; --input: #FFFFFF; --shadow: 0 1px 2px rgba(28,25,23,0.05), 0 4px 16px rgba(28,25,23,0.05);
 """
 DARK = """
-  --bg: #111113; --surface: #1A1A1D; --surface-2: #232327; --line: #2A2A2F;
-  --text: #F5F5F7; --muted: #A1A1A6; --faint: #6E6E73; --accent: #9B85FF;
-  --input: #1A1A1D; --shadow: 0 1px 2px rgba(0,0,0,0.5);
+  --bg: #0F0F0F; --surface: #161616; --surface-2: #1F1F1F; --line: #2A2A2A;
+  --text: #F5F5F4; --muted: #A8A29E; --faint: #78716C; --accent: #A08BFF;
+  --raised: #333333; --input: #161616; --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
 """
 
 BASE = """
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap');
 /* Type: Apple's system font first */
 .stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
 .stApp button, .stApp input, .stApp textarea, .stApp summary, [data-testid="stMetricValue"] {
@@ -27,16 +28,48 @@ BASE = """
 .stApp { background: var(--bg); color: var(--text); }
 .stApp p, .stApp li, .stApp label, .stApp span, .stApp summary, .stApp h1, .stApp h2,
 .stApp h3, .stApp h4 { color: var(--text); }
-.block-container { padding-top: 3rem; padding-bottom: 4rem; max-width: 1120px; }
+.block-container { padding-top: 1.2rem; padding-bottom: 4rem; max-width: 1120px; }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stHeaderActionElements"] { display: none; }
 
-/* Header */
-.stApp .sg-title { font-size: 2.5rem !important; font-weight: 700 !important; letter-spacing: -0.035em; line-height: 1.1;
-  color: var(--text); margin: 0; }
-.stApp .sg-sub { font-size: 1.05rem !important; color: var(--muted) !important; margin: 0.5rem 0 0 0; max-width: 680px;
-  line-height: 1.5; }
-.stApp .sg-note { font-size: 0.82rem !important; color: var(--faint) !important; margin: 0.6rem 0 1.4rem 0; }
+/* Top bar */
+.sg-brand { display: flex; align-items: center; gap: 0.6rem; }
+.sg-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--text); color: var(--bg);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem; }
+.stApp .sg-brand-name { font-weight: 600 !important; font-size: 1.05rem !important; margin: 0; }
+.sg-navlinks { display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem; }
+.stApp .sg-navlinks a { color: var(--muted) !important; text-decoration: none; font-size: 0.95rem;
+  display: inline-flex; align-items: center; gap: 0.35rem; }
+.stApp .sg-navlinks a:hover { color: var(--text) !important; }
+
+/* Hero */
+.sg-hero { text-align: center; padding: 5.5rem 0 2rem 0; }
+.stApp .sg-hero h1 { font-size: 4rem !important; font-weight: 700 !important; letter-spacing: -0.045em;
+  line-height: 1.05; margin: 0; padding: 0; color: var(--text); }
+.stApp .sg-hero h1 em { font-family: 'Instrument Serif', Georgia, serif !important; font-style: italic;
+  font-weight: 400; letter-spacing: -0.01em; color: var(--accent) !important; }
+.stApp .sg-hero p { font-size: 1.2rem !important; color: var(--muted) !important; max-width: 640px;
+  margin: 1.1rem auto 0 auto; line-height: 1.5; }
+.stApp .sg-hero .sg-note { font-size: 0.82rem !important; color: var(--faint) !important; margin-top: 0.7rem;
+  max-width: none; }
+
+/* The one input card */
+.st-key-control_card { max-width: 900px; margin: 0 auto; background: var(--surface) !important;
+  border: 1px solid var(--line) !important; border-radius: 18px !important; box-shadow: var(--shadow);
+  padding: 1.1rem 1.3rem !important; }
+
+/* Sample chips under the card */
+.sg-chips-label { text-align: right; padding-top: 0.45rem; }
+.stApp .sg-chips-label p { color: var(--muted) !important; font-size: 0.95rem !important; }
+.st-key-bar_preset [data-testid="stButtonGroup"] [role="radiogroup"],
+.st-key-bar_preset [role="radiogroup"] { background: transparent !important; padding: 0; gap: 0.5rem; }
+.st-key-bar_preset [data-testid="stButtonGroup"] [role="radio"] { background: var(--surface) !important; border: 1px solid var(--line) !important;
+  border-radius: 999px !important; padding: 0.3rem 0.95rem !important; box-shadow: none !important;
+  color: var(--text) !important; }
+.st-key-bar_preset [data-testid="stButtonGroup"] [role="radio"][aria-checked="true"]
+  { border-color: var(--accent) !important; color: var(--accent) !important; }
+.st-key-bar_preset [data-testid="stButtonGroup"] [role="radio"] p { color: inherit !important; }
+.st-key-results { margin-top: 2.5rem; }
 
 /* Section headings: small, quiet */
 .stApp h3 { font-size: 1.05rem !important; font-weight: 600; letter-spacing: -0.01em;
@@ -53,12 +86,13 @@ BASE = """
 [data-testid="stTab"] { padding: 0.35rem 1rem !important; border-radius: 8px; border: none !important;
   margin: 0 !important; height: auto !important; }
 [data-testid="stTab"] p { font-size: 0.9rem !important; font-weight: 500; color: var(--muted) !important; }
-[data-testid="stTab"][aria-selected="true"] { background: var(--bg); box-shadow: var(--shadow); }
+[data-testid="stTab"][aria-selected="true"] { background: var(--raised); box-shadow: var(--shadow); }
 [data-testid="stTab"][aria-selected="true"] p { color: var(--text) !important; }
 [data-testid="stTabs"] [role="tabpanel"] { padding-top: 1.6rem; }
 
 /* Stat tiles: soft grey, no borders */
-[data-testid="stMetric"] { background: var(--surface); border-radius: 14px; padding: 1rem 1.2rem; }
+[data-testid="stMetric"] { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 1rem 1.2rem; }
 [data-testid="stMetricLabel"] p { font-size: 0.8rem !important; color: var(--muted) !important;
   font-weight: 500; }
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * { font-size: 1.9rem !important;
@@ -84,7 +118,7 @@ BASE = """
 .stButton button p, .stDownloadButton button p { color: inherit !important; }
 
 /* Theme button: a plain icon, top right */
-.st-key-theme_btn { display: flex; justify-content: flex-end; padding-top: 0.4rem; }
+.st-key-theme_btn { display: flex; justify-content: flex-start; }
 .st-key-theme_btn button { background: transparent !important; border: none !important;
   color: var(--muted) !important; padding: 0.3rem !important; min-height: 0; }
 .st-key-theme_btn button:hover { color: var(--text) !important; background: var(--surface) !important;
@@ -99,7 +133,7 @@ BASE = """
 [data-testid="stButtonGroup"] [role="radio"] { border: none !important; border-radius: 8px !important;
   background: transparent !important; color: var(--muted) !important; box-shadow: none !important;
   padding: 0.3rem 1rem !important; min-height: 0 !important; }
-[data-testid="stButtonGroup"] [role="radio"][aria-checked="true"] { background: var(--bg) !important;
+[data-testid="stButtonGroup"] [role="radio"][aria-checked="true"] { background: var(--raised) !important;
   color: var(--text) !important; box-shadow: var(--shadow) !important; }
 [data-testid="stButtonGroup"] [role="radio"] p { color: inherit !important; font-weight: 500; }
 [data-testid="stPopover"] button { background: var(--surface); border: 1px solid var(--line);
@@ -108,11 +142,11 @@ BASE = """
 [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebar"] { display: none; }
 
 /* Expanders and cards: soft surfaces */
-[data-testid="stExpander"] details { border: none !important; background: var(--surface);
+[data-testid="stExpander"] details { border: 1px solid var(--line) !important; background: var(--surface);
   border-radius: 12px; }
 [data-testid="stExpander"] summary:hover { color: var(--text); }
 [data-testid="stVerticalBlockBorderWrapper"] { border: 1px solid var(--line) !important;
-  border-radius: 16px !important; background: var(--bg); padding: 0.6rem 0.4rem; }
+  border-radius: 16px !important; background: var(--surface); padding: 0.6rem 0.4rem; }
 
 /* Tables */
 [data-testid="stDataFrame"] { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
@@ -128,8 +162,8 @@ BASE = """
 
 /* Footer */
 .stApp .sg-footer, .stApp .sg-footer * { color: var(--faint) !important; font-size: 0.78rem !important; }
-.sg-footer { padding-top: 1.2rem; margin-top: 3rem;
-  border-top: 1px solid var(--line); }
+.sg-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem;
+  margin-top: 4rem; }
 """
 
 DARK_EXTRA = """
@@ -150,9 +184,31 @@ def inject_css(dark=False):
     st.markdown(css, unsafe_allow_html=True)
 
 
-def header(subtitle, note):
-    st.markdown(f'<p class="sg-title">Scale Gate</p><p class="sg-sub">{subtitle}</p>'
-                f'<p class="sg-note">{note}</p>', unsafe_allow_html=True)
+def nav_brand():
+    st.markdown('<div class="sg-brand"><div class="sg-mark">S</div>'
+                '<p class="sg-brand-name">Scale Gate</p></div>', unsafe_allow_html=True)
+
+
+GITHUB_ICON = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 '
+               '4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 '
+               '1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 '
+               '5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 '
+               '2-5-2-7-2"/></svg>')
+
+
+def nav_links(github_url):
+    st.markdown(f'<div class="sg-navlinks"><a href="{github_url}" target="_blank">{GITHUB_ICON}GitHub</a>'
+                '</div>', unsafe_allow_html=True)
+
+
+def hero(before, accent, subtitle, note):
+    st.markdown(f'<div class="sg-hero"><h1>{before} <em>{accent}</em></h1><p>{subtitle}</p>'
+                f'<p class="sg-note">{note}</p></div>', unsafe_allow_html=True)
+
+
+def chips_label(text):
+    st.markdown(f'<div class="sg-chips-label"><p>{text}</p></div>', unsafe_allow_html=True)
 
 
 def accent_metric(col, label, value):
@@ -167,5 +223,6 @@ def card_title(rank, company, route):
                 f'<span class="sg-pill">{route}</span></p>', unsafe_allow_html=True)
 
 
-def footer(text):
-    st.markdown(f'<div class="sg-footer">{text}</div>', unsafe_allow_html=True)
+def footer(left, right):
+    st.markdown(f'<div class="sg-footer"><span>{left}</span><span>{right}</span></div>',
+                unsafe_allow_html=True)

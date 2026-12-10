@@ -26,58 +26,92 @@ BADGE_COLOURS = {
 }
 
 
+GITHUB_URL = "https://github.com/Anant3452/scale-gate"
+
+
 def footer():
-    ui.footer(FOOTER)
+    ui.footer(FOOTER, f'RevRag · <a href="{GITHUB_URL}" target="_blank">GitHub</a>')
 
 
 # ---------------------------------------------------------------------------
-# Header, then one row of controls (no sidebar)
+# Top bar, headline, then one input card with sample chips (no sidebar)
 # ---------------------------------------------------------------------------
 seed_accounts = load_seed()
 seed_names = [a.company for a in seed_accounts]
+BAR_PRESETS = {"1M": 1_000_000, "5M": 5_000_000, "10M": 10_000_000, "25M": 25_000_000}
 
 
 def _toggle_dark():
     st.session_state["dark"] = not st.session_state.get("dark", False)
 
 
-head_col, theme_col = st.columns([12, 1], vertical_alignment="top")
-with head_col:
-    ui.header(
-        "Which Indian BFSI apps are big enough for RevRag? Each company is checked against the "
-        "scale bar using its best public user figure, and every rejection comes with a reason.",
-        f"A scale estimate is a filter, not an audited figure. {SEED_NOTE}",
-    )
+def _preset_chosen():
+    label = st.session_state.get("bar_preset")
+    if label:
+        st.session_state["bar"] = BAR_PRESETS[label]
+
+
+def _bar_typed():
+    match = [k for k, v in BAR_PRESETS.items() if v == st.session_state["bar"]]
+    st.session_state["bar_preset"] = match[0] if match else None
+
+
+st.session_state.setdefault("bar", DEFAULT_SCALE_BAR)
+st.session_state.setdefault("bar_preset", "5M")
+
+brand_col, links_col, theme_col = st.columns([10, 1.4, 0.5], vertical_alignment="center")
+with brand_col:
+    ui.nav_brand()
+with links_col:
+    ui.nav_links(GITHUB_URL)
 with theme_col:
     dark_on = st.session_state.get("dark", False)
     st.button("", icon=":material/light_mode:" if dark_on else ":material/dark_mode:",
               on_click=_toggle_dark, key="theme_btn", type="tertiary",
               help="Switch between light and dark mode")
 
-bar_col, mode_col, filter_col, _ = st.columns([3, 2, 4, 3], vertical_alignment="bottom")
-with bar_col:
-    bar = st.number_input(
-        "Scale bar · monthly active users", min_value=100_000, max_value=500_000_000,
-        value=DEFAULT_SCALE_BAR, step=500_000, format="%d",
-        help="Default 5,000,000 MAU, or a company-reported equivalent.",
-    )
-with mode_col:
-    mode = st.segmented_control("Mode", ["Seed", "Live"], default="Seed", key="mode",
-                                help="Seed: 12 pre-researched companies, works offline. "
-                                     "Live: research new companies with web search.") or "Seed"
-with filter_col:
-    seg_n = len(st.session_state.get("segments", ICP_SEGMENTS))
-    comp_n = len(st.session_state.get("companies", seed_names))
-    seg_txt = "" if seg_n == len(ICP_SEGMENTS) else f" · {seg_n} segments"
-    with st.popover(f"Filters · {comp_n} companies{seg_txt}", icon=":material/tune:"):
-        segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS, key="segments")
-        companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names,
-                                   key="companies")
-        bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
-
-tab_gate, tab_short, tab_export, tab_how = st.tabs(
-    ["Scale Gate", "Shortlist", "Export", "How it works"]
+ui.hero(
+    "Find the apps big enough to", "matter.",
+    "Check Indian BFSI companies against RevRag's scale bar using their best public user figure. "
+    "Every rejection comes with a reason; every pass gets a contact and a draft.",
+    f"A scale estimate is a filter, not an audited figure. {SEED_NOTE}",
 )
+
+with st.container(key="control_card"):
+    bar_col, mode_col, filter_col = st.columns([3, 2, 3], vertical_alignment="bottom")
+    with bar_col:
+        bar = st.number_input(
+            "Scale bar · monthly active users", min_value=100_000, max_value=500_000_000,
+            step=500_000, format="%d", key="bar", on_change=_bar_typed,
+            help="Default 5,000,000 MAU, or a company-reported equivalent.",
+        )
+    with mode_col:
+        mode = st.segmented_control("Mode", ["Seed", "Live"], default="Seed", key="mode",
+                                    help="Seed: 12 pre-researched companies, works offline. "
+                                         "Live: research new companies with web search.") or "Seed"
+    with filter_col:
+        seg_n = len(st.session_state.get("segments", ICP_SEGMENTS))
+        comp_n = len(st.session_state.get("companies", seed_names))
+        seg_txt = "" if seg_n == len(ICP_SEGMENTS) else f" · {seg_n} segments"
+        with st.popover(f"Filters · {comp_n} companies{seg_txt}", icon=":material/tune:",
+                        width="stretch"):
+            segments = st.multiselect("ICP segments", ICP_SEGMENTS, default=ICP_SEGMENTS,
+                                      key="segments")
+            companies = st.multiselect("Companies (seed list)", seed_names, default=seed_names,
+                                       key="companies")
+            bar_type = st.radio("Bar type", ["MAU", "Top-N in app-store category"])
+
+_, label_col, chips_col, _ = st.columns([2.2, 1.1, 2.6, 2.2], vertical_alignment="center")
+with label_col:
+    ui.chips_label("Try a bar:")
+with chips_col:
+    st.pills("Try a bar", list(BAR_PRESETS), key="bar_preset", on_change=_preset_chosen,
+             label_visibility="collapsed")
+
+with st.container(key="results"):
+    tab_gate, tab_short, tab_export, tab_how = st.tabs(
+        ["Scale Gate", "Shortlist", "Export", "How it works"]
+    )
 
 # ---------------------------------------------------------------------------
 # Live research (runs before the gate, so new companies are checked straight away)
