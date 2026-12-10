@@ -32,7 +32,7 @@ BADGE_COLOURS = {
 
 
 def footer():
-    ui.footer(FOOTER, "RevRag")
+    ui.footer(FOOTER, "")
 
 
 # ---------------------------------------------------------------------------
@@ -79,7 +79,7 @@ ui.hero(
     "Find the apps big enough to", "matter.",
     "Check Indian BFSI apps against a scale bar. Every pass gets a contact and a draft.",
     "",
-    badge="BFSI scale qualifier · data checked Dec 2026",
+    badge="",
 )
 
 def _add_company():
@@ -112,7 +112,7 @@ def _add_company():
 
 with st.container(key="control_card"):
     st.text_input("Add a company", key="add_name", icon=":material/search:",
-                  placeholder="Search a company to add, e.g. Kotak Mahindra Bank, then press Enter",
+                  placeholder="Add a company, then press Enter",
                   label_visibility="collapsed", on_change=_add_company)
     if st.session_state.get("add_msg"):
         kind, text = st.session_state["add_msg"]
@@ -163,9 +163,7 @@ with chips_col:
              label_visibility="collapsed")
 
 with st.container(key="results"):
-    tab_gate, tab_short, tab_export, tab_how = st.tabs(
-        ["Scale Gate", "Shortlist", "Export", "How it works"]
-    )
+    tab_gate, tab_short, tab_export = st.tabs(["Scale Gate", "Shortlist", "Export"])
 
 # ---------------------------------------------------------------------------
 # Live research (runs before the gate, so new companies are checked straight away)
@@ -176,9 +174,6 @@ def live_research_panel():
     new_names = st.text_area("Companies to research (one per line)", height=90,
                              placeholder="e.g. Kotak Mahindra Bank", key="new_names")
     names = list(dict.fromkeys(n.strip() for n in new_names.splitlines() if n.strip()))  # no duplicates
-    st.caption(f"Each new company is researched by Claude ({MODEL}) with web search. "
-               "Python then drops anything without a source URL, any URL the search did not "
-               "return, and any number without a date. Results are cached in data/cache/.")
     if not has_api_key() and not gemini.available():
         st.warning("No Claude or Gemini key found, so only companies already in data/cache/ can "
                    "be loaded. Add ANTHROPIC_API_KEY (or TAVILY_API_KEY + GEMINI_API_KEY) to .env "
@@ -201,16 +196,10 @@ def live_research_panel():
         st.error(f"{name}: {err}")
     for name, (origin, dropped) in st.session_state["live_logs"].items():
         acc = st.session_state["live_accounts"][name]
-        st.write(f"- **{acc['company']}** ({acc['segment']}) from {origin}: "
-                 f"{len(acc['scale_evidence'])} figure(s), {len(acc['contacts'])} contact(s), "
-                 f"{len(acc['signals'])} signal(s) kept; {len(dropped)} item(s) dropped.")
+        st.caption(f"{acc['company']} · {origin} · {len(acc['scale_evidence'])} figure(s)")
         apps = acc.get("app_intel", [])
         if apps:
             ui.rows([(a["store"], "", app_line(a), a["url"]) for a in apps])
-        for note in acc.get("intel_notes", []):
-            st.caption(note)
-    with st.expander("Data sources: keys and free-tier usage"):
-        source_status()
 
 
 def app_line(a):
@@ -222,20 +211,6 @@ def app_line(a):
         parts.append(f"{a['rating']}★ from {a.get('ratings_count') or 0:,} ratings")
     parts.append(f"checked {a.get('checked', '')}")
     return " · ".join(p for p in parts if p)
-
-
-def source_status():
-    rows = []
-    for r in integrations.status():
-        if r["ready"]:
-            state = "READY"
-        else:
-            state = "NEEDS KEY"
-        detail = f"{r['role']}. {r['usage']}" if r["ready"] else f"{r['role']}. Add {r['key']} to .env."
-        rows.append((r["name"], ui.tag(state), detail, None))
-    ui.rows(rows)
-    st.caption("Keys are read from .env only. Local monthly caps stay below each free tier, "
-               "and every result is cached, so no paid usage is ever triggered.")
 
 
 # ---------------------------------------------------------------------------
@@ -348,7 +323,7 @@ def evidence_rows(results_):
 # ---------------------------------------------------------------------------
 with tab_gate:
     if mode.startswith("Live"):
-        with st.expander("Live research", expanded=True):
+        with st.expander("Add several at once"):
             live_research_panel()
     if rank_mode and rank_problem:
         st.warning(rank_problem)
@@ -366,7 +341,7 @@ with tab_gate:
             unranked = [r.company for r in results if r.rank is None]
             if unranked:
                 st.caption("Not in the chart: " + ", ".join(unranked))
-            st.caption("Rank = position in a Google Play chart: recent download momentum, not users.")
+            st.caption("Rank is download momentum, not users.")
         else:
             chart = charts.scale_chart(results, bar, dark)
             if chart is not None:
@@ -419,12 +394,6 @@ with tab_gate:
         if outside_icp:
             st.caption("Not checked (outside the selected ICP segments): " + ", ".join(outside_icp))
 
-        dropped = [d for r in results for d in r.dropped]
-        if dropped:
-            with st.expander(f"Validation log: {len(dropped)} item(s) dropped for missing source or date"):
-                st.caption("Dropped items are never used or shown as data.")
-                for d in dropped:
-                    st.write("- " + d)
     footer()
 
 # ---------------------------------------------------------------------------
@@ -575,33 +544,3 @@ with tab_export:
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     footer()
 
-# ---------------------------------------------------------------------------
-# Tab: How it works
-# ---------------------------------------------------------------------------
-with tab_how:
-    ui.heading("How a company", "passes")
-    ui.flow([
-        ("Strong figure ≥ bar", "A High or Medium confidence active-user figure", "PASS"),
-        ("Installs below bar", "Active users can never exceed lifetime installs", "FAIL"),
-        ("Best figure below bar", "Too small at this bar", "FAIL"),
-        ("Only installs known", "Floor = installs × 10% (our heuristic, Low)", "PASS / NO DATA"),
-        ("Nothing found", "Never passed on paper fit alone", "NO DATA"),
-    ])
-    ui.heading("Which evidence", "wins")
-    ui.chain(["Filings", "Press releases", "Exchange data", "News", "Play install band",
-              "Modelled estimates", "Reviews"], "Most trusted", "Least")
-    ui.heading("What we", "never do")
-    ui.cards([
-        ("⊘", "No invented figures", "No made-up user figure, company, contact name or title."),
-        ("≠", "No relabelled metrics", "MTU, installs and active clients are never shown as MAU."),
-        ("✉", "Nothing is sent", "Every message is a draft marked Pending human review."),
-    ])
-    ui.heading("Data sources", "(Live mode)")
-    source_status()
-    ui.heading("Modes")
-    ui.cards([
-        ("◐", "Seed · offline", f"12 companies with sourced figures. No API key needed. {SEED_NOTE}"),
-        ("◉", "Live · web research", f"Claude ({MODEL}) searches the web; Python keeps only items "
-                                     "with a returned source URL and a date."),
-    ])
-    footer()
