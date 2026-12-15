@@ -15,6 +15,18 @@ message. The output is one CRM-ready table (CSV or XLSX).
 
 ---
 
+## Live demo
+
+**Link:** not deployed yet. Once it is, it will be `https://<app-name>.streamlit.app`.
+
+To deploy on Streamlit Community Cloud:
+1. Sign in at share.streamlit.io with GitHub, then choose **New app**.
+2. Pick `Anant3452/scale-gate`, branch `main`, main file `app.py`.
+3. Under **Advanced settings → Secrets**, paste the contents of `.streamlit/secrets.toml.example` with your real keys filled in. Leave out any key you don't have.
+4. Click **Deploy**. Seed mode works without any keys.
+
+Keys stay in the Secrets box and are never committed. `.streamlit/secrets.toml` is git-ignored.
+
 ## 1. Setup (about 5 minutes)
 
 You need **Python 3.11 or newer**. Check with `python3 --version`.
