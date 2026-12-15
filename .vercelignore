@@ -1,0 +1,9 @@
+.env
+.env.*
+.streamlit/secrets.toml
+.venv/
+data/cache/
+data/signal_proposals.json
+__pycache__/
+.pytest_cache/
+.git/
