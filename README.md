@@ -17,7 +17,7 @@ message. The output is one CRM-ready table (CSV or XLSX).
 
 ## Live demo
 
-**Link:** not deployed yet. Once it is, it will be `https://<app-name>.streamlit.app`.
+**Live app:** https://scale-gate-zlglk4s6x4c3txkjf9ffoo.streamlit.app
 
 To deploy on Streamlit Community Cloud:
 1. Sign in at share.streamlit.io with GitHub, then choose **New app**.
